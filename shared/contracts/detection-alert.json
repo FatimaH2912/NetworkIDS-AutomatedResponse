@@ -1,0 +1,16 @@
+{
+  "alert_id": "ALR-0001",
+  "source": "network",
+  "source_ip": "192.168.1.15",
+  "target": "192.168.1.20",
+  "rule_id": "NET-PORTSCAN-01",
+  "raw_type": "port_scan",
+  "evidence": {
+    "pcap": "incident_0042.pcap",
+    "details": {
+      "ports_targeted": 35,
+      "window_seconds": 8
+    }
+  },
+  "timestamp": "2026-11-20T14:32:11Z"
+}

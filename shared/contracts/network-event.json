@@ -1,0 +1,13 @@
+{
+  "event_id": "EVT-0001",
+  "timestamp": "2026-11-20T14:32:11Z",
+  "source_ip": "192.168.1.15",
+  "destination_ip": "192.168.1.20",
+  "source_port": 51514,
+  "destination_port": 22,
+  "protocol": "TCP",
+  "packet_count": 12,
+  "packet_size": 74,
+  "connection_frequency": 3,
+  "flow_duration": 0.8
+}
