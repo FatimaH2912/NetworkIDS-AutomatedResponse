@@ -1,7 +1,7 @@
 # Member 5: Dashboard and Deployment
 
-React security dashboard (Vite) for the Hybrid Network IDS. It runs on its own with demo data
-now, and switches to Member 4's backend with one setting.
+React security dashboard (Vite) for the Hybrid Network IDS. It runs on its own with demo data,
+or against Member 4's backend (`member4-backend`) with one setting.
 
 ## Run it
 
@@ -15,8 +15,15 @@ npm run build      # static files in dist/ (what Vercel serves)
 npm test           # 17 tests: Wazuh views, detection sources, permissions, pages
 ```
 
-Demo accounts (demo mode only): `admin@ids.lab`, `analyst@ids.lab`, `viewer@ids.lab`, all with
-password `LabDemo#2026` (set in `shared/seed.js`). The sign-in page lists them in demo mode.
+With the backend, run it first (`cd member4-backend && npm start`, port 4000), then:
+
+```sh
+VITE_DATA_MODE=api npm run dev     # /api is proxied to the backend on port 4000
+```
+
+Demo accounts: `admin@ids.lab`, `analyst@ids.lab`, `viewer@ids.lab`, all with
+password `LabDemo#2026` (set in `shared/seed.js`). They work in demo mode and against the backend
+in its mock mode. The sign-in page lists them in demo mode.
 
 ## Data modes
 
@@ -46,7 +53,10 @@ secret in one: those belong in the backend's `.env`.
 Pages are shown or hidden by role using `shared/rbac.js`. That is only for display: the backend
 must enforce the same permissions on every route.
 
-## What the dashboard needs from the backend (for Member 4)
+## The API it calls
+
+`member4-backend` serves all of these. Its test `tests/dashboard-contract.test.js` reads
+`src/services/client.js` and fails if any call here has no backend route.
 
 All paths are under `/api`. JSON in and out. Signed-in calls send `Authorization: Bearer <access_token>`.
 Errors return `{ "error": "message", "errors": [{ "field", "message" }] }` (the second part only
@@ -114,15 +124,19 @@ What this needs from the others:
   `wazuh_level`, `agent_id`, `agent_name`, `groups` and `full_log`. Agent status and active
   response results also go to the backend. The demo uses Wazuh's built-in sshd and Windows logon
   rules (5760, 5763, 60122, 60204), and placeholder ids 100110–100410 for Member 2's custom rules.
-- **Member 4:** the two `/wazuh` routes above, a `sources` field on incidents, and the
-  `detection` filter. `shared/services.js` (`wazuhOverview`, `listWazuhAlerts`) shows the exact behaviour.
+- **Member 4:** done in `member4-backend`. It has the two `/wazuh` routes, `sources` on incidents,
+  the `detection` filter, and ingest endpoints for Member 2's agents, alerts and Active Response results.
 
-## Not included yet
+## Testing against the backend
 
-- **End-to-end tests** against a running backend: the tests use the in-browser demo backend.
+The tests here use the in-browser demo backend. The backend's own tests check the other side:
+every call in `src/services/client.js` has a route (`dashboard-contract.test.js`), and its copy of
+the shared logic matches `shared/` (`shared-sync.test.js`). The two have also been run together,
+with every page checked for each role.
 
 ## Deploy to Vercel
 
 Import the repo on Vercel with **Root Directory** `member5-dashboard`. `vercel.json` here sets
-the Vite build and sends every page path to `index.html`, so links work on reload. Set `VITE_DATA_MODE=api` and `VITE_API_URL` once Member 4's backend is
-deployed; leave them unset to deploy the demo.
+the Vite build and sends every page path to `index.html`, so links work on reload. Set `VITE_DATA_MODE=api` and
+`VITE_API_URL=https://<backend>.vercel.app/api` once `member4-backend` is deployed, and add this
+dashboard's address to the backend's `CORS_ORIGINS`. Leave them unset to deploy the demo.
