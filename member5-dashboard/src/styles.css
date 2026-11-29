@@ -700,3 +700,15 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   .demo-flag { gap: 0; padding: 0 10px; font-size: 0; }
   .topbar .cmd-open { margin-left: auto; margin-right: 0; }
 }
+
+/* ------------------------------------------------------------ detection sources and Wazuh */
+.src-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+.src-tag { --src: var(--c-ice); display: inline-block; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--src) 45%, transparent); border-radius: var(--r-pill); color: var(--src); font-size: var(--t-xs); font-weight: 500; line-height: 1.6; white-space: nowrap; }
+.src-wazuh { --src: var(--c-lilac); }
+.wz-level { --lv: var(--c-dust); display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 6px; background: color-mix(in srgb, var(--lv) 18%, transparent); color: var(--lv); font-family: var(--f-mono, monospace); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.wz-medium { --lv: var(--c-gold); }
+.wz-high { --lv: var(--c-amber); }
+.wz-critical { --lv: var(--c-coral); }
+.wz-log { margin-top: 2px; color: var(--c-dim); font-size: var(--t-xs); overflow-wrap: anywhere; }
+@media (min-width: 761px) { .wz-log { max-width: 60ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 760px) { .table-stack td > div { flex: 1 1 0; min-width: 0; } }

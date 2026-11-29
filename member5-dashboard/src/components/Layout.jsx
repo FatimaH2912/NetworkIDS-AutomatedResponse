@@ -49,6 +49,7 @@ const NAV = [
   { to: '/', label: 'Overview', icon: 'board', perm: 'dashboard:view', end: true },
   { to: '/incidents', label: 'Incidents', icon: 'siren', perm: 'incidents:view' },
   { to: '/analytics', label: 'Attack analytics', icon: 'chart', perm: 'stats:view' },
+  { to: '/wazuh', label: 'Wazuh', icon: 'server', perm: 'wazuh:view' },
   { to: '/response', label: 'Response', icon: 'shield', perm: 'responses:view' },
   { to: '/reports', label: 'Reports', icon: 'report', perm: 'reports:generate' },
   { group: 'Administration' },

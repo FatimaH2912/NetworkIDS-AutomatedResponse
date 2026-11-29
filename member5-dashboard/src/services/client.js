@@ -89,6 +89,8 @@ function createHttpBackend() {
     createUser: (body) => call('POST', '/users', body),
     setRole: (id, role) => call('PATCH', `/users/${id}/role`, { role }),
     audit: (q) => call('GET', `/audit-logs${qs(q)}`),
+    wazuhOverview: () => call('GET', '/wazuh/overview'),
+    wazuhAlerts: (q) => call('GET', `/wazuh/alerts${qs(q)}`),
     simulate: null,
   };
 }

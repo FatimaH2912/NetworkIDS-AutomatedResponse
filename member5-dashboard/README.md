@@ -12,6 +12,7 @@ cd member5-dashboard
 npm install
 npm run dev        # http://localhost:5173, demo mode (no backend needed)
 npm run build      # static files in dist/ (what Vercel serves)
+npm test           # 17 tests: Wazuh views, detection sources, permissions, pages
 ```
 
 Demo accounts (demo mode only): `admin@ids.lab`, `analyst@ids.lab`, `viewer@ids.lab`, all with
@@ -33,14 +34,14 @@ secret in one: those belong in the backend's `.env`.
 
 | Folder | What's in it |
 |---|---|
-| `src/pages/` | Overview, Incidents, Incident investigation, Attack analytics, Response (blocklist and watchlist), Reports, Detection rules, Users and roles, Audit log, Sign in, Reset password |
+| `src/pages/` | Overview, Incidents, Incident investigation, Attack analytics, Wazuh, Response (blocklist and watchlist), Reports, Detection rules, Users and roles, Audit log, Sign in, Reset password |
 | `src/components/` | Layout and navigation, command bar (⌘K), shared UI pieces, sign-in scene |
-| `src/charts/` | Empty for now: the Recharts charts live inside the Overview and Analytics pages |
+| `src/charts/` | Reusable charts: attacks over time, most targeted ports (Recharts), and share-of-total breakdowns |
 | `src/services/client.js` | The one API client. Every backend call is listed in it. |
 | `src/mock-api/demo.js` | Demo backend used when `VITE_DATA_MODE=demo` |
 | `src/lib/` | Session and sign-in state, formatting helpers |
 | `shared/` | Roles and permissions (`rbac.js`), statuses and attack types (`constants.js`), incident lifecycle and response policy (`services.js`), demo seed data. Used by demo mode, so the dashboard behaves the same as the real API. |
-| `tests/` | UI tests (none yet) |
+| `tests/` | Vitest tests: `shared.test.js` (business logic) and `ui.test.jsx` (pages rendered against the demo backend) |
 
 Pages are shown or hidden by role using `shared/rbac.js`. That is only for display: the backend
 must enforce the same permissions on every route.
@@ -73,6 +74,11 @@ for validation errors). A 401 signs the user out; a 403 shows "no permission".
 | `GET /rules`, `PATCH /rules/:id` | Detection rules page (thresholds) | |
 | `GET /users`, `POST /users`, `PATCH /users/:id/role` `{ role }` | Users and roles | |
 | `GET /audit-logs?action=&result=&page=&limit=` | Audit log | `{ items, total, page, limit, pages }` |
+| `GET /wazuh/overview` | Wazuh page | `{ summary, agents, by_level, top_rules, active_responses }` |
+| `GET /wazuh/alerts?min_level=&agent_id=&linked=&search=&page=&limit=` | Wazuh alert feed | `{ items, total, page, limit, pages }` |
+
+The incidents list also takes `detection=NETWORK|WAZUH|HYBRID`, and every incident carries
+`sources`: `["network"]`, `["wazuh"]` or `["network", "wazuh"]`.
 
 Values the dashboard expects:
 
@@ -80,6 +86,7 @@ Values the dashboard expects:
 - Statuses: `NEW`, `INVESTIGATING`, `CONTAINED`, `RESOLVED`, `FALSE_POSITIVE`
 - Attack types: `PORT_SCAN`, `BRUTE_FORCE`, `DOS`, `SUSPICIOUS`
 - Severity: `LOW` (0–30), `MEDIUM` (31–60), `HIGH` (61–80), `CRITICAL` (81–100), from the risk score
+- Alert source: `network` or `wazuh`. Wazuh levels run 0–15.
 
 These differ from some of the examples in `shared/contracts/` (for example `"Port Scan"` there).
 The group should agree on one form; changing it on the dashboard side is a small edit in
@@ -88,10 +95,31 @@ The group should agree on one form; changing it on the dashboard side is a small
 The exact shapes are easiest to see in `shared/services.js`, which demo mode runs: a backend that
 returns what it returns will work with the dashboard unchanged.
 
+## Wazuh (with Member 2)
+
+The **Wazuh** page (analysts and administrators) shows:
+
+- **Agents:** one per test host, with state (active or disconnected), last check-in and alerts in the last 24 hours.
+- **Alert feed:** every Wazuh alert with its rule level (0–15), rule, agent, source IP and raw log line. You can filter by level, agent, or whether it's part of an incident.
+- **Top rules:** which Wazuh rules fired most in the last 7 days.
+- **Active responses:** the `firewall-drop` commands Wazuh ran on the attacked host when the system blocked a source, and whether each one worked.
+
+Elsewhere, every incident shows which detector reported it: the network sensor, Wazuh, or both.
+The Incidents page filters by this. Attack analytics has a **Detected by** breakdown (network only,
+Wazuh only, both), which is the comparison Member 3's evaluation needs.
+
+What this needs from the others:
+
+- **Member 2:** Wazuh alerts sent to the backend as detection alerts with `source: "wazuh"`, plus
+  `wazuh_level`, `agent_id`, `agent_name`, `groups` and `full_log`. Agent status and active
+  response results also go to the backend. The demo uses Wazuh's built-in sshd and Windows logon
+  rules (5760, 5763, 60122, 60204), and placeholder ids 100110–100410 for Member 2's custom rules.
+- **Member 4:** the two `/wazuh` routes above, a `sources` field on incidents, and the
+  `detection` filter. `shared/services.js` (`wazuhOverview`, `listWazuhAlerts`) shows the exact behaviour.
+
 ## Not included yet
 
-- **Wazuh view:** not built. It needs Member 2's Wazuh data and a backend route for it.
-- **UI tests:** `tests/` is empty.
+- **End-to-end tests** against a running backend: the tests use the in-browser demo backend.
 
 ## Deploy to Vercel
 

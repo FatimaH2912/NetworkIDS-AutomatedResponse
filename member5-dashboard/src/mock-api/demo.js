@@ -89,6 +89,8 @@ export function createDemoBackend({ sessionStore, ApiError }) {
     createUser: run((a, body) => services.createUser(a, body)),
     setRole: run((a, id, role) => services.changeRole(a, id, { role })),
     audit: run((a, q) => services.listAudit(a, q)),
+    wazuhOverview: run((a) => services.wazuhOverview(a)),
+    wazuhAlerts: run((a, q) => services.listWazuhAlerts(a, q)),
 
     // Demo only: plays the role of Members 1-3 by sending a scored incident through
     // the same ingest logic the real pipeline uses (/api/ingest/incidents).
@@ -103,6 +105,16 @@ export function createDemoBackend({ sessionStore, ApiError }) {
         SUSPICIOUS: { risk: 38, rule: 'NET_REPEATED_CONN', port: 3306, metrics: { connections: 64, failed_connections: 40 } },
       }[kind];
       const alerts = [{ alert_id: `sim-net-${simCount}`, source: 'network', detected_at: now, attack_type: kind, rule_id: s.rule, source_ip: ip, destination_ip: '192.168.56.20', destination_port: s.port, protocol: 'TCP', confidence: 0.9, metrics: s.metrics }];
+      // A brute force also shows up in the target's sshd log, so Wazuh reports it too (a correlated incident).
+      if (kind === 'BRUTE_FORCE') {
+        alerts.push({
+          alert_id: `${Math.floor(Date.now() / 1000)}.sim${simCount}`, source: 'wazuh', detected_at: now, attack_type: kind,
+          rule_id: '5763', rule_name: 'sshd: brute force trying to get access to the system. Authentication failed.', wazuh_level: 10,
+          agent_id: '001', agent_name: 'ubuntu-target-01', groups: ['sshd', 'authentication_failures'],
+          source_ip: ip, destination_ip: '192.168.56.20', destination_port: 22,
+          full_log: `ubuntu-target-01 sshd[4242]: Failed password for invalid user admin from ${ip} port 51514 ssh2`,
+        });
+      }
       return services.ingestIncident({
         schema_version: '1.0', correlation_key: `${ip}|${kind}|sim${simCount}`, detected_at: now, attack_type: kind, risk_score: s.risk,
         detection_rule: s.rule, confidence: 0.9, source_ip: ip, destination_ip: '192.168.56.20', destination_port: s.port, protocol: 'TCP',

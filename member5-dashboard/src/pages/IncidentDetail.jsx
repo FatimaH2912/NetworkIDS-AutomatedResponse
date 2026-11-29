@@ -4,7 +4,7 @@ import { api } from '../services/client.js';
 import { useAsync } from '../lib/useAsync.js';
 import { useAuth } from '../lib/auth.jsx';
 import { notifyDataChanged } from '../lib/events.js';
-import { Severity, Status, Attack, Ip, RiskRuler, Loading, ErrorNote, Empty, TableWrap, Reveal } from '../components/ui.jsx';
+import { Severity, Status, Attack, Ip, RiskRuler, SourceTags, WazuhLevel, Loading, ErrorNote, Empty, TableWrap, Reveal } from '../components/ui.jsx';
 import { dateTime, timeAgo, bytes, METRIC_LABELS, metricValue } from '../lib/format.js';
 import { STATUS_LABELS } from '@shared/constants.js';
 import { Icon } from '../components/icons.jsx';
@@ -29,7 +29,7 @@ export default function IncidentDetail() {
       <BackLink />
       <header className="inc-head" data-sev={inc.severity.toLowerCase()}>
         <div className="inc-title">
-          <p className="inc-meta"><span className="mono">{inc.code}</span><Severity level={inc.severity} /><Status status={inc.status} /></p>
+          <p className="inc-meta"><span className="mono">{inc.code}</span><Severity level={inc.severity} /><Status status={inc.status} /><SourceTags sources={inc.sources} /></p>
           <h1><Attack type={inc.attack_type} /></h1>
           <p className="sub">Detected {dateTime(inc.detected_at)} ({timeAgo(inc.detected_at)}){inc.detection_rule && <> by rule <span className="mono">{inc.detection_rule}</span></>}</p>
           {!inc.redacted && inc.source_ip && (
@@ -96,11 +96,19 @@ export default function IncidentDetail() {
             <header className="panel-head"><h2>Source alerts</h2><span className="muted">{alerts.length} alert{alerts.length === 1 ? '' : 's'} merged into this incident</span></header>
             <TableWrap>
               <table className="table">
-                <thead><tr><th>Rule</th><th>Alert ID</th><th>Target</th><th>Time</th></tr></thead>
+                <thead><tr><th>From</th><th>Rule</th><th>Alert ID</th><th>Target</th><th>Time</th></tr></thead>
                 <tbody>
                   {alerts.map((a) => (
                     <tr key={a.id}>
-                      <td>{a.rule_name || a.rule_id}</td>
+                      <td><SourceTags sources={[a.source || 'network']} /></td>
+                      <td>
+                        <div>
+                          {a.source === 'wazuh' && <><WazuhLevel level={a.wazuh_level} /> <span className="mono muted">{a.rule_id}</span> </>}
+                          {a.rule_name || a.rule_id}
+                          {a.source === 'wazuh' && a.agent_name && <div className="muted small">Agent {a.agent_id} {a.agent_name}</div>}
+                          {a.full_log && <div className="wz-log mono" title={a.full_log}>{a.full_log}</div>}
+                        </div>
+                      </td>
                       <td className="mono">{a.alert_id}</td>
                       <td><Ip>{a.destination_ip}</Ip></td>
                       <td className="when">{dateTime(a.detected_at)}</td>
