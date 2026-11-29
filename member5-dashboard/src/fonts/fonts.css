@@ -1,0 +1,10 @@
+/* Self-hosted, Latin subset. All three families are under the SIL Open Font License (see OFL-*.txt). */
+@font-face { font-family: 'Cardo'; font-style: normal; font-weight: 400; font-display: swap; src: url('./Cardo-Regular.woff') format('woff'); }
+@font-face { font-family: 'Cardo'; font-style: italic; font-weight: 400; font-display: swap; src: url('./Cardo-Italic.woff') format('woff'); }
+@font-face { font-family: 'Cardo'; font-style: normal; font-weight: 700; font-display: swap; src: url('./Cardo-Bold.woff') format('woff'); }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-weight: 300; font-display: swap; src: url('./FiraSans-Light.woff') format('woff'); }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('./FiraSans-Regular.woff') format('woff'); }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('./FiraSans-Medium.woff') format('woff'); }
+@font-face { font-family: 'Fira Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url('./FiraSans-SemiBold.woff') format('woff'); }
+@font-face { font-family: 'Anonymous Pro'; font-style: normal; font-weight: 400; font-display: swap; src: url('./AnonymousPro-Regular.woff') format('woff'); }
+@font-face { font-family: 'Anonymous Pro'; font-style: normal; font-weight: 700; font-display: swap; src: url('./AnonymousPro-Bold.woff') format('woff'); }
