@@ -18,7 +18,7 @@ Node.js 20 or newer.
 cd member4-backend
 npm install
 npm start          # API on http://localhost:4000/api, mock mode (in-memory demo data)
-npm test           # 44 tests
+npm test           # 45 tests
 ```
 
 With no Supabase keys it runs in **mock mode**: seeded demo data held in memory, reset on restart.
@@ -52,7 +52,7 @@ npm run demo:ingest -- hybrid      # or port_scan | brute_force | dos | suspicio
 | `database/` | `migrations/001_schema.sql`, `migrations/002_wazuh.sql`, `seed.sql` |
 | `mock-data/` | Demo dataset standing in for Members 1–3 (`seed.js`) and the in-memory store |
 | `scripts/` | `demo:ingest` (sends a sample incident) and `seed:supabase` (loads the demo data into Supabase) |
-| `tests/` | API, permission, lifecycle, automated response, Wazuh and password-reset tests |
+| `tests/` | API, permission, lifecycle, automated response, Wazuh and password-reset tests, plus two checks against the dashboard: every call it makes has a route here (`dashboard-contract.test.js`), and the shared logic matches its copy (`shared-sync.test.js`) |
 | `api/` + `vercel.json` | Runs the API as a Vercel Function |
 
 ### Shared with the dashboard
