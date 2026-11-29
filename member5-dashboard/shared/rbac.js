@@ -12,6 +12,7 @@ export const PERMISSIONS = {
   'reports:generate':      ['ADMIN', 'ANALYST'],
   'responses:view':        ['ADMIN', 'ANALYST'],
   'responses:perform':     ['ADMIN'],
+  'wazuh:view':            ['ADMIN', 'ANALYST'], // agents, host alerts and active responses
   'rules:view':            ['ADMIN', 'ANALYST'],
   'rules:configure':       ['ADMIN'],
   'users:manage':          ['ADMIN'],

@@ -9,4 +9,6 @@ export default defineConfig({
   // /api goes to the local backend, so the browser sees one origin (as on Vercel).
   server: { port: 5173, proxy: { '/api': { target: process.env.API_PROXY || 'http://localhost:4000', changeOrigin: false } } },
   build: { chunkSizeWarningLimit: 900 },
+  // `npm test`: Vitest, in a simulated browser (jsdom). Tests live in tests/.
+  test: { environment: 'jsdom', setupFiles: ['./tests/setup.js'], include: ['tests/**/*.test.{js,jsx}'] },
 });

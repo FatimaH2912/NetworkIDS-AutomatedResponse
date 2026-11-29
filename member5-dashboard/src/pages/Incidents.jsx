@@ -4,9 +4,11 @@ import { api } from '../services/client.js';
 import { useAsync } from '../lib/useAsync.js';
 import { useDataChanged } from '../lib/events.js';
 import { useAuth } from '../lib/auth.jsx';
-import { Severity, Status, Attack, Ip, RiskRuler, Loading, ErrorNote, Empty, Pager, PageHead, TableWrap } from '../components/ui.jsx';
+import { Severity, Status, Attack, Ip, RiskRuler, SourceTags, Loading, ErrorNote, Empty, Pager, PageHead, TableWrap } from '../components/ui.jsx';
 import { dateTime, timeAgo } from '../lib/format.js';
 import { ATTACK_LABELS, STATUS_LABELS } from '@shared/constants.js';
+
+const DETECTED_BY = { NETWORK: 'Network sensor only', WAZUH: 'Wazuh only', HYBRID: 'Both (correlated)' };
 
 const SEVS = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
 
@@ -34,6 +36,7 @@ export default function Incidents() {
         <Select label="Status" value={q.status} onChange={(v) => set('status', v)} options={STATUS_LABELS} />
         <Select label="Severity" value={q.severity} onChange={(v) => set('severity', v)} options={SEVS} />
         <Select label="Attack" value={q.attack_type} onChange={(v) => set('attack_type', v)} options={ATTACK_LABELS} />
+        <Select label="Detected by" value={q.detection} onChange={(v) => set('detection', v)} options={DETECTED_BY} />
         <Select label="Sort" value={q.sort} onChange={(v) => set('sort', v)} options={{ risk_score: 'Highest risk' }} placeholder="Newest first" />
         {key && <button className="btn btn-quiet" onClick={() => setParams({}, { replace: true })}>Clear filters</button>}
       </div>
@@ -42,13 +45,14 @@ export default function Incidents() {
       {res.loading && !res.data ? <Loading /> : res.data?.items.length ? (
         <TableWrap>
           <table className="table">
-            <thead><tr><th>Incident</th><th>Attack</th><th>Risk</th>{full && <th>Source</th>}{full && <th>Target</th>}{full && <th>Rule</th>}<th>Status</th><th className="when">Detected</th></tr></thead>
+            <thead><tr><th>Incident</th><th>Attack</th><th>Risk</th><th>Detected by</th>{full && <th>Source</th>}{full && <th>Target</th>}{full && <th>Rule</th>}<th>Status</th><th className="when">Detected</th></tr></thead>
             <tbody>
               {res.data.items.map((i) => (
                 <tr key={i.id}>
                   <td><Link className="code-link" to={`/incidents/${i.id}`}>{i.code}</Link><Severity level={i.severity} /></td>
                   <td><Attack type={i.attack_type} /></td>
                   <td><RiskRuler score={i.risk_score} /></td>
+                  <td><SourceTags sources={i.sources} /></td>
                   {full && <td><Ip>{i.source_ip}</Ip></td>}
                   {full && <td><Ip>{i.destination_ip}</Ip>{i.destination_port != null && <span className="mono muted">:{i.destination_port}</span>}</td>}
                   {full && <td><span className="mono">{i.detection_rule}</span></td>}

@@ -20,12 +20,15 @@ function check(errors, cond, field, msg) {
   if (!cond) errors.push({ field, message: msg });
 }
 
-// Detection alert raised by the rule engine (Member 2) on traffic extracted with TShark (Member 1).
+// Detection alert: from the network rule engine on traffic extracted with TShark (Member 1),
+// or from Member 2's Wazuh ingestion service (source = 'wazuh').
 export function validateAlert(a, path = 'alert') {
   const e = [];
   if (!a || typeof a !== 'object') return [{ field: path, message: 'must be an object' }];
   check(e, str(a.alert_id, 100), `${path}.alert_id`, 'required string');
-  if (a.source != null) check(e, a.source === 'network', `${path}.source`, "must be 'network'");
+  if (a.source != null) check(e, ['network', 'wazuh'].includes(a.source), `${path}.source`, "'network' or 'wazuh'");
+  if (a.wazuh_level != null) check(e, Number.isInteger(a.wazuh_level) && a.wazuh_level >= 0 && a.wazuh_level <= 15, `${path}.wazuh_level`, 'integer 0-15');
+  if (a.agent_id != null) check(e, str(a.agent_id, 20), `${path}.agent_id`, 'string up to 20 chars');
   check(e, isIsoDate(a.detected_at), `${path}.detected_at`, 'ISO-8601 timestamp required');
   check(e, ATTACK_TYPES.includes(a.attack_type), `${path}.attack_type`, `one of ${ATTACK_TYPES.join(', ')}`);
   check(e, isIPv4(a.source_ip), `${path}.source_ip`, 'IPv4 address required');

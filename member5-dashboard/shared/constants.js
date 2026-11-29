@@ -31,6 +31,27 @@ export const TRANSITIONS = {
   FALSE_POSITIVE: ['INVESTIGATING'],  // re-open
 };
 
+// Where an alert came from: the network sensor (Members 1-2, TShark) or a Wazuh agent
+// on a test host (Member 2). An incident lists every source among its alerts.
+export const ALERT_SOURCES = ['network', 'wazuh'];
+export const SOURCE_LABELS = { network: 'Network', wazuh: 'Wazuh' };
+// How an incident was detected, for Member 3's network-only / Wazuh-only / hybrid comparison.
+export const DETECTION_MODES = ['NETWORK', 'WAZUH', 'HYBRID'];
+export const DETECTION_LABELS = { NETWORK: 'Network sensor only', WAZUH: 'Wazuh only', HYBRID: 'Both (correlated)' };
+export function detectionModeOf(sources = []) {
+  const n = sources.includes('network');
+  const w = sources.includes('wazuh');
+  return n && w ? 'HYBRID' : w ? 'WAZUH' : 'NETWORK';
+}
+export const WAZUH_AGENT_STATUSES = ['ACTIVE', 'DISCONNECTED', 'NEVER_CONNECTED'];
+// Wazuh rule levels run 0-15. Bands follow Wazuh's own guidance.
+export function wazuhLevelBand(level) {
+  if (level >= 12) return 'critical';
+  if (level >= 10) return 'high';
+  if (level >= 7) return 'medium';
+  return 'low';
+}
+
 export const SEVERITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 // Risk scale from proposal section 14.
 export function severityFor(score) {

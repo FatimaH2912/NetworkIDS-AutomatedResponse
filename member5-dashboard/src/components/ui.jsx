@@ -2,7 +2,7 @@ import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'rea
 import MaskedHeading from './MaskedHeading.jsx';
 import { Link } from 'react-router-dom';
 import { motion, animate, useInView, useReducedMotion } from 'motion/react';
-import { ATTACK_LABELS, STATUS_LABELS } from '@shared/constants.js';
+import { ATTACK_LABELS, STATUS_LABELS, SOURCE_LABELS, wazuhLevelBand } from '@shared/constants.js';
 import { timeAgo } from '../lib/format.js';
 import { sevOf } from '../theme.js';
 import { StarGlyph } from './Sky.jsx';
@@ -22,6 +22,22 @@ export function Status({ status }) {
 }
 
 export const Attack = ({ type }) => <span className="attack">{ATTACK_LABELS[type] ?? type}</span>;
+// Which detectors reported an incident or alert: the network sensor, Wazuh, or both.
+export function SourceTags({ sources }) {
+  if (!sources?.length) return null;
+  return (
+    <span className="src-tags" aria-label={`Detected by ${sources.map((x) => SOURCE_LABELS[x] ?? x).join(' and ')}`}>
+      {sources.map((x) => <span key={x} className={`src-tag src-${x}`}>{SOURCE_LABELS[x] ?? x}</span>)}
+    </span>
+  );
+}
+
+// A Wazuh rule level (0-15), coloured by band: 12+ critical, 10+ high, 7+ medium.
+export function WazuhLevel({ level }) {
+  if (level == null) return <span className="muted">—</span>;
+  return <span className={`wz-level wz-${wazuhLevelBand(level)}`} title={`Wazuh rule level ${level} of 15`}>{level}</span>;
+}
+
 export const Ip = ({ children }) => (children ? <span className="mono">{children}</span> : <span className="muted">—</span>);
 
 // Risk 0–100. Small: a fine line with the proposal's bands (30 / 60 / 80) as ticks.

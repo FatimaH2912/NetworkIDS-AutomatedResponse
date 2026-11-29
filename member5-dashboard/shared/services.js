@@ -7,6 +7,7 @@
 
 import {
   TRANSITIONS, OPEN_STATUSES, severityFor, ATTACK_TYPES, SEVERITIES, STATUSES, ROLES,
+  ALERT_SOURCES, DETECTION_MODES, detectionModeOf,
 } from './constants.js';
 import { can } from './rbac.js';
 import { inAnyCidr } from './net.js';
@@ -78,8 +79,8 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
   function redactIncident(inc, actor) {
     if (isFull(actor)) return inc;
     // Viewer: non-sensitive fields only (no IPs, ports, rule, evidence, metrics).
-    const { id, code, detected_at, created_at, updated_at, attack_type, severity, risk_score, status } = inc;
-    return { id, code, detected_at, created_at, updated_at, attack_type, severity, risk_score, status, redacted: true };
+    const { id, code, detected_at, created_at, updated_at, attack_type, severity, risk_score, status, sources } = inc;
+    return { id, code, detected_at, created_at, updated_at, attack_type, severity, risk_score, status, sources, redacted: true };
   }
 
   // ------------------------------------------------------------- incidents
@@ -90,6 +91,8 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
     if (q.severity) rows = rows.filter((r) => q.severity.split(',').includes(r.severity));
     if (q.attack_type) rows = rows.filter((r) => q.attack_type.split(',').includes(r.attack_type));
     if (q.open === 'true') rows = rows.filter((r) => OPEN_STATUSES.includes(r.status));
+    // Detected by: NETWORK (sensor only), WAZUH (Wazuh only) or HYBRID (both, correlated).
+    if (q.detection) rows = rows.filter((r) => q.detection.split(',').includes(detectionModeOf(r.sources)));
     if (q.from) rows = rows.filter((r) => r.detected_at >= q.from);
     if (q.to) rows = rows.filter((r) => r.detected_at <= q.to);
     if (q.search && full) {
@@ -190,10 +193,11 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
         metrics: { ...(open.metrics || {}), ...(x.metrics || {}) },
         score_breakdown: x.score_breakdown ?? open.score_breakdown,
         last_seen_at: x.detected_at,
+        sources: sourcesOf([...(open.sources || ['network']), ...x.alerts.map((a) => a.source || 'network')]),
       });
       await store.insert('incident_events', { incident_id: open.id, at: iso(), type: 'ALERT_MERGED', actor: 'pipeline', note: `Merged ${x.alerts.length} alert(s); risk ${open.risk_score} → ${score}` });
     } else {
-      const firstNet = x.alerts[0];
+      const firstNet = x.alerts.find((a) => (a.source || 'network') === 'network');
       let network_event_id = null;
       if (firstNet) {
         const ne = await store.insert('network_events', {
@@ -227,6 +231,7 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
         metrics: x.metrics ?? {},
         score_breakdown: x.score_breakdown ?? null,
         recommended_response: x.recommended_response ?? 'NONE',
+        sources: sourcesOf(x.alerts.map((a) => a.source || 'network')),
         response_taken: null,
         assigned_to: null,
         network_event_id,
@@ -242,7 +247,7 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
       await store.insert('alerts', {
         incident_id: incident.id,
         alert_id: a.alert_id,
-        source: 'network',
+        source: a.source || 'network',
         detected_at: a.detected_at,
         attack_type: a.attack_type,
         rule_id: a.rule_id ?? null,
@@ -253,6 +258,11 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
         protocol: a.protocol ?? null,
         confidence: a.confidence ?? null,
         metrics: a.metrics ?? {},
+        // Wazuh alerts (Member 2's ingestion service) carry the rule level, the agent and the raw log line.
+        ...(a.source === 'wazuh' ? {
+          wazuh_level: a.wazuh_level ?? null, agent_id: a.agent_id ?? null, agent_name: a.agent_name ?? null,
+          groups: a.groups ?? [], full_log: a.full_log ? String(a.full_log).slice(0, 2000) : null,
+        } : {}),
       });
     }
     const existingEvidence = new Set((await store.list('evidence', { incident_id: incident.id })).map((e) => e.reference));
@@ -272,6 +282,8 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
     const auto_response = await maybeAutoRespond(incident, x.recommended_response);
     return { incident: await store.get('incidents', incident.id), created, merged: !created, auto_response };
   }
+
+  const sourcesOf = (list) => ALERT_SOURCES.filter((s2) => list.includes(s2));
 
   // Automated response policy (proposal section 17), restricted to the controlled test network (section 32).
   async function maybeAutoRespond(incident, recommended) {
@@ -300,6 +312,7 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
       ip: incident.source_ip, incident_id: incident.id, duration_minutes: cfg.defaultBlockMinutes,
       reason: `Automated: ${incident.attack_type} risk ${incident.risk_score}`,
     }, { internal: true, origin: 'AUTOMATED' });
+    await recordActiveResponse(incident, entry);
     return { action: 'BLOCK_IP', blocklist_id: entry.id, status: entry.status };
   }
 
@@ -479,6 +492,89 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
     };
   }
 
+  // ------------------------------------------------------------------ wazuh
+  // Member 2 runs Wazuh on the test hosts. Its ingestion service sends host alerts through
+  // the same ingest endpoint (source = "wazuh"), and Wazuh Active Response carries out blocks
+  // on the targeted host. These views show the agents, their alerts and those responses.
+  const agentFor = async (ip) => (ip ? (await store.list('wazuh_agents', { ip }))[0] || null : null);
+
+  // Records the Wazuh Active Response for an automated block on the host that was attacked.
+  // (In the real system Member 2's responder reports the result; here the record shows what ran.)
+  async function recordActiveResponse(incident, block) {
+    const agent = await agentFor(incident.destination_ip);
+    if (!agent) return null;
+    const up = agent.status === 'ACTIVE';
+    return store.insert('wazuh_active_responses', {
+      at: iso(), command: 'firewall-drop', agent_id: agent.agent_id, agent_name: agent.name, srcip: incident.source_ip,
+      timeout_sec: Math.max(0, Math.round((Date.parse(block.expires_at) - now().getTime()) / 1000)),
+      status: up ? 'EXECUTED' : 'FAILED', message: up ? `iptables -I INPUT -s ${incident.source_ip} -j DROP` : 'Agent not connected',
+      incident_id: incident.id, response_id: block.response_id ?? null,
+    });
+  }
+
+  async function wazuhOverview(actor) {
+    assertCan(actor, 'wazuh:view');
+    const t = now().getTime();
+    const since24 = new Date(t - DAY).toISOString();
+    const [agents, allAlerts, ars, incidents] = await Promise.all([
+      store.list('wazuh_agents'), store.list('alerts', { source: 'wazuh' }), store.list('wazuh_active_responses'), store.list('incidents'),
+    ]);
+    const recent = allAlerts.filter((a) => a.detected_at >= since24);
+    const codes = Object.fromEntries(incidents.map((i) => [i.id, i.code]));
+
+    const byLevel = { low: 0, medium: 0, high: 0, critical: 0 };
+    recent.forEach((a) => {
+      const l = a.wazuh_level ?? 0;
+      byLevel[l >= 12 ? 'critical' : l >= 10 ? 'high' : l >= 7 ? 'medium' : 'low']++;
+    });
+
+    const ruleCounts = {};
+    allAlerts.filter((a) => a.detected_at >= new Date(t - 7 * DAY).toISOString()).forEach((a) => {
+      const k = a.rule_id;
+      ruleCounts[k] = ruleCounts[k] || { rule_id: k, rule_name: a.rule_name, level: a.wazuh_level, count: 0, incidents: new Set() };
+      ruleCounts[k].count++;
+      if (a.incident_id) ruleCounts[k].incidents.add(a.incident_id);
+    });
+    const top_rules = Object.values(ruleCounts).sort((a, b) => b.count - a.count || b.level - a.level).slice(0, 8).map((x) => ({ ...x, incidents: x.incidents.size }));
+
+    const open = incidents.filter((i) => OPEN_STATUSES.includes(i.status));
+    return {
+      summary: {
+        agents_total: agents.length,
+        agents_active: agents.filter((a) => a.status === 'ACTIVE').length,
+        alerts_24h: recent.length,
+        high_24h: recent.filter((a) => (a.wazuh_level ?? 0) >= 10).length,
+        open_incidents_with_wazuh: open.filter((i) => (i.sources || []).includes('wazuh')).length,
+        open_incidents_correlated: open.filter((i) => detectionModeOf(i.sources) === 'HYBRID').length,
+        active_responses_7d: ars.filter((x) => x.at >= new Date(t - 7 * DAY).toISOString()).length,
+      },
+      agents: agents.map((ag) => ({ ...ag, alerts_24h: recent.filter((a) => a.agent_id === ag.agent_id).length })).sort((a, b) => a.agent_id.localeCompare(b.agent_id)),
+      by_level: byLevel,
+      top_rules,
+      active_responses: ars.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 25).map((x) => ({ ...x, incident_code: codes[x.incident_id] || null })),
+    };
+  }
+
+  async function listWazuhAlerts(actor, q = {}) {
+    assertCan(actor, 'wazuh:view');
+    let rows = await store.list('alerts', { source: 'wazuh' });
+    const min = parseInt(q.min_level, 10);
+    if (Number.isFinite(min)) rows = rows.filter((a) => (a.wazuh_level ?? 0) >= min);
+    if (q.agent_id) rows = rows.filter((a) => a.agent_id === q.agent_id);
+    if (q.linked === 'true') rows = rows.filter((a) => a.incident_id);
+    if (q.linked === 'false') rows = rows.filter((a) => !a.incident_id);
+    if (q.search) {
+      const s2 = String(q.search).toLowerCase();
+      rows = rows.filter((a) => [a.rule_id, a.rule_name, a.source_ip, a.agent_name, a.full_log].some((v) => v && String(v).toLowerCase().includes(s2)));
+    }
+    rows.sort((a, b) => (a.detected_at < b.detected_at ? 1 : a.detected_at > b.detected_at ? -1 : b.id - a.id));
+    const limit = Math.min(Math.max(parseInt(q.limit, 10) || 25, 1), 200);
+    const page = Math.max(parseInt(q.page, 10) || 1, 1);
+    const codes = Object.fromEntries((await store.list('incidents')).map((i) => [i.id, i.code]));
+    const items = rows.slice((page - 1) * limit, page * limit).map((a) => ({ ...a, incident_code: a.incident_id ? codes[a.incident_id] || null : null }));
+    return { items, total: rows.length, page, limit, pages: Math.max(1, Math.ceil(rows.length / limit)) };
+  }
+
   async function analytics(actor, q = {}) {
     assertCan(actor, 'stats:view');
     const days = Math.min(Math.max(parseInt(q.days, 10) || 14, 1), 90);
@@ -519,6 +615,8 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
       by_type: countBy(rows, 'attack_type', ATTACK_TYPES),
       by_severity: countBy(rows, 'severity', SEVERITIES),
       by_status: countBy(rows, 'status', STATUSES),
+      // Member 3's comparison: what the network sensor alone, Wazuh alone, or both caught.
+      by_detection: countBy(rows.map((i) => ({ mode: detectionModeOf(i.sources) })), 'mode', DETECTION_MODES),
       over_time: overTime,
       top_sources,
       top_ports,
@@ -642,6 +740,7 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
     ingestIncident, ingestTraffic,
     blockIp, unblockIp, markSuspicious, listBlocklist, listResponses, listWatchlist,
     overview, analytics, report,
+    wazuhOverview, listWazuhAlerts,
     listRules, rulesForPipeline, updateRule,
     listUsers, createUser, changeRole, listAudit,
   };

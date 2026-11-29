@@ -12,6 +12,7 @@ import Reports from './pages/Reports.jsx';
 import Rules from './pages/Rules.jsx';
 import Users from './pages/Users.jsx';
 import Audit from './pages/Audit.jsx';
+import Wazuh from './pages/Wazuh.jsx';
 
 function RequireAuth({ children }) {
   const { user } = useAuth();
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="incidents" element={<Guard perm="incidents:view"><Incidents /></Guard>} />
         <Route path="incidents/:id" element={<Guard perm="incidents:view"><IncidentDetail /></Guard>} />
         <Route path="analytics" element={<Guard perm="stats:view"><Analytics /></Guard>} />
+        <Route path="wazuh" element={<Guard perm="wazuh:view"><Wazuh /></Guard>} />
         <Route path="response" element={<Guard perm="responses:view"><Response /></Guard>} />
         <Route path="reports" element={<Guard perm="reports:generate"><Reports /></Guard>} />
         <Route path="rules" element={<Guard perm="rules:view"><Rules /></Guard>} />

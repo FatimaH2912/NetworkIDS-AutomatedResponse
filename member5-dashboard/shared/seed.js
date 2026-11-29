@@ -25,11 +25,42 @@ function rng(seed) {
 
 const ATTACKERS = ['192.168.56.101', '192.168.56.102', '192.168.56.105', '192.168.56.110', '192.168.56.113', '192.168.56.117', '192.168.56.121', '192.168.56.130'];
 const TARGETS = [
-  { ip: '192.168.56.20', host: 'ubuntu-target-01' },
-  { ip: '192.168.56.21', host: 'win-target-02' },
-  { ip: '192.168.56.22', host: 'web-server-03' },
-  { ip: '192.168.56.23', host: 'db-server-04' },
+  { ip: '192.168.56.20', host: 'ubuntu-target-01', agent_id: '001', os: 'Ubuntu 22.04 LTS' },
+  { ip: '192.168.56.21', host: 'win-target-02', agent_id: '002', os: 'Windows 10 Pro' },
+  { ip: '192.168.56.22', host: 'web-server-03', agent_id: '003', os: 'Ubuntu 22.04 LTS' },
+  { ip: '192.168.56.23', host: 'db-server-04', agent_id: '004', os: 'Debian 12' },
 ];
+// db-server-04's agent stopped reporting this many hours ago (shows a disconnected agent).
+const DB_AGENT_DOWN_HOURS = 3;
+
+// Wazuh rules the demo alerts use. 5760, 5763, 60122 and 60204 are Wazuh's built-in sshd and
+// Windows logon rules. The 1001xx-1004xx ids stand in for Member 2's custom rules (Wazuh keeps
+// 100000 and up for local rules); swap in the real ids once they exist.
+const WAZUH_RULES = {
+  ssh_fail: { id: '5760', level: 5, name: 'sshd: authentication failed.', groups: ['sshd', 'authentication_failed'] },
+  ssh_brute: { id: '5763', level: 10, name: 'sshd: brute force trying to get access to the system. Authentication failed.', groups: ['sshd', 'authentication_failures'] },
+  win_fail: { id: '60122', level: 5, name: 'Logon failure - Unknown user or bad password.', groups: ['windows', 'authentication_failed'] },
+  win_brute: { id: '60204', level: 10, name: 'Multiple Windows logon failures.', groups: ['windows', 'authentication_failures'] },
+  ftp_brute: { id: '100210', level: 10, name: 'FTP brute force: repeated failed logins (custom rule).', groups: ['ftp', 'authentication_failures', 'local'] },
+  port_scan: { id: '100110', level: 10, name: 'Port scan: connections to many closed ports (custom rule).', groups: ['firewall', 'recon', 'local'] },
+  high_volume: { id: '100310', level: 12, name: 'High request rate to web service, possible DoS (custom rule).', groups: ['web', 'dos', 'local'] },
+  repeated_conn: { id: '100410', level: 7, name: 'Repeated short-lived connections to one service (custom rule).', groups: ['firewall', 'local'] },
+};
+// Everyday host events that never become incidents (they fill the Wazuh alert feed).
+const WAZUH_NOISE = [
+  { id: '5715', level: 3, name: 'sshd: authentication success.', groups: ['sshd', 'authentication_success'], w: 0.3 },
+  { id: '5501', level: 3, name: 'PAM: Login session opened.', groups: ['pam', 'authentication_success'], w: 0.25 },
+  { id: '5502', level: 3, name: 'PAM: Login session closed.', groups: ['pam'], w: 0.2 },
+  { id: '550', level: 7, name: 'Integrity checksum changed.', groups: ['ossec', 'syscheck'], w: 0.13 },
+  { id: '510', level: 7, name: 'Host-based anomaly detection event (rootcheck).', groups: ['ossec', 'rootcheck'], w: 0.08 },
+  { id: '2502', level: 10, name: 'syslog: User missed the password more than one time.', groups: ['syslog', 'authentication_failed'], w: 0.04 },
+];
+const ADMIN_WORKSTATION = '192.168.56.10';
+
+const syslogTime = (ms) => {
+  const d = new Date(ms);
+  return `${d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${String(d.getUTCDate()).padStart(2, ' ')} ${d.toISOString().slice(11, 19)}`;
+};
 const SCAN_PORTS = [21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445, 993, 1433, 3306, 3389, 5432, 5900, 8080, 8443];
 
 const RULES = [
@@ -50,7 +81,19 @@ export function buildSeed(now = new Date()) {
   const users = DEMO_USERS.map((u, i) => ({ ...u, created_at: isoAt(T - (40 - i) * 24 * HOUR), last_login_at: isoAt(T - int(1, 30) * HOUR) }));
   const incidents = []; const alerts = []; const evidence = []; const events = []; const responses = [];
   const blocklist = []; const watchlist = []; const audit = []; const network_events = [];
+  const wazuh_active_responses = [];
   let alertSeq = 1;
+  let wazuhSeq = 1;
+  const agentDownAt = T - DB_AGENT_DOWN_HOURS * HOUR;
+  const agentUp = (tgt, ms) => tgt.agent_id !== '004' || ms < agentDownAt;
+
+  // A Wazuh alert as Member 2's ingestion service would send it (source = "wazuh").
+  const wazuhAlert = (rule, { at, incident_id = null, attack_type = null, src = null, tgt, port = null, log }) => ({
+    id: alertSeq++, incident_id, alert_id: `${Math.floor(at / 1000)}.${wazuhSeq++}`, source: 'wazuh', detected_at: isoAt(at),
+    attack_type, rule_id: rule.id, rule_name: rule.name, wazuh_level: rule.level, groups: rule.groups,
+    agent_id: tgt.agent_id, agent_name: tgt.host, source_ip: src, destination_ip: tgt.ip, destination_port: port,
+    protocol: null, confidence: null, metrics: {}, full_log: log, created_at: isoAt(at + 2000),
+  });
 
   const typeWeights = [['PORT_SCAN', 0.32], ['BRUTE_FORCE', 0.3], ['DOS', 0.14], ['SUSPICIOUS', 0.24]];
   const pickType = () => { let x = r(); for (const [t, w] of typeWeights) { if ((x -= w) < 0) return t; } return 'SUSPICIOUS'; };
@@ -115,16 +158,53 @@ export function buildSeed(now = new Date()) {
     };
     incidents.push(inc);
 
-    // alert raised by the rule engine
-    alerts.push({
+    // Which detectors saw it. Brute force shows up in host logs most often, so Wazuh
+    // catches most of those; scans and floods are mostly network-only.
+    const roll = r();
+    const covered = agentUp(tgt, detected);
+    const pWazuh = { BRUTE_FORCE: 0.78, PORT_SCAN: 0.28, DOS: 0.22, SUSPICIOUS: 0.35 }[type];
+    const pOnly = { BRUTE_FORCE: 0.16, PORT_SCAN: 0, DOS: 0, SUSPICIOUS: 0.08 }[type];
+    const sources = !covered || roll >= pWazuh ? ['network'] : roll < pOnly ? ['wazuh'] : ['network', 'wazuh'];
+    inc.sources = sources;
+
+    if (sources.includes('wazuh')) {
+      const port = dport ?? 22;
+      let rules; let log;
+      const sl = syslogTime(detected);
+      if (type === 'BRUTE_FORCE' && dport === 3389) {
+        rules = [WAZUH_RULES.win_fail, WAZUH_RULES.win_brute];
+        log = `An account failed to log on. Account Name: administrator. Failure Reason: Unknown user name or bad password. Source Network Address: ${src}. Logon Type: 10`;
+      } else if (type === 'BRUTE_FORCE' && dport === 21) {
+        rules = [WAZUH_RULES.ftp_brute];
+        log = `${sl} ${tgt.host} vsftpd[1874]: [ftpuser] FAIL LOGIN: Client "${src}"`;
+      } else if (type === 'BRUTE_FORCE') {
+        rules = [WAZUH_RULES.ssh_fail, WAZUH_RULES.ssh_brute];
+        log = `${sl} ${tgt.host} sshd[${int(1000, 9999)}]: Failed password for invalid user admin from ${src} port ${inc.source_port} ssh2`;
+      } else if (type === 'PORT_SCAN') {
+        rules = [WAZUH_RULES.port_scan];
+        log = `${sl} ${tgt.host} kernel: [UFW BLOCK] IN=eth0 SRC=${src} DST=${tgt.ip} PROTO=TCP SPT=${inc.source_port} DPT=${metrics.ports_targeted[0]} SYN`;
+      } else if (type === 'DOS') {
+        rules = [WAZUH_RULES.high_volume];
+        log = `${src} - - [${new Date(detected).toISOString()}] "GET / HTTP/1.1" 503 197 "-" "python-requests/2.31"`;
+      } else {
+        rules = [WAZUH_RULES.repeated_conn];
+        log = `${sl} ${tgt.host} kernel: [UFW BLOCK] IN=eth0 SRC=${src} DST=${tgt.ip} PROTO=TCP DPT=${port} RST`;
+      }
+      rules.forEach((rule, k) => alerts.push(wazuhAlert(rule, { at: detected + (k + 1) * int(2, 20) * 1000, incident_id: id, attack_type: type, src, tgt, port, log })));
+    }
+    if (sources[0] === 'wazuh') inc.detection_rule = `WAZUH_${alerts[alerts.length - 1].rule_id}`;
+
+    // alert raised by the rule engine (network sensor)
+    if (sources.includes('network')) alerts.push({
       id: alertSeq, incident_id: id, alert_id: `net-${String(alertSeq++).padStart(5, '0')}`, source: 'network', detected_at,
       attack_type: type, rule_id: rule, rule_name: RULES.find((x2) => x2.key === rule)?.name,
       source_ip: src, destination_ip: tgt.ip, destination_port: dport, protocol: proto, confidence: inc.confidence, metrics, created_at: inc.created_at,
     });
 
-    network_events.push({ id, at: detected_at, source_ip: src, destination_ip: tgt.ip, source_port: inc.source_port, destination_port: dport, protocol: proto, packet_count: metrics.packet_count ?? metrics.attempts ?? metrics.connections, traffic_volume: metrics.bytes ?? null, flow_duration: metrics.duration_sec ?? null, incident_id: id, created_at: detected_at });
-    inc.network_event_id = id;
-    evidence.push({ id: evidence.length + 1, incident_id: id, type: 'PCAP', reference: `pcaps/incident_${String(id).padStart(4, '0')}.pcap`, sha256: Array.from({ length: 64 }, () => '0123456789abcdef'[int(0, 15)]).join(''), size_bytes: int(40, 4000) * 1024, captured_at: detected_at, status: ageDays > 10 ? 'ARCHIVED' : 'AVAILABLE', created_at: detected_at });
+    if (sources.includes('network')) network_events.push({ id, at: detected_at, source_ip: src, destination_ip: tgt.ip, source_port: inc.source_port, destination_port: dport, protocol: proto, packet_count: metrics.packet_count ?? metrics.attempts ?? metrics.connections, traffic_volume: metrics.bytes ?? null, flow_duration: metrics.duration_sec ?? null, incident_id: id, created_at: detected_at });
+    inc.network_event_id = sources.includes('network') ? id : null;
+    if (!sources.includes('network')) evidence.push({ id: evidence.length + 1, incident_id: id, type: 'LOG', reference: `wazuh/alerts/incident_${String(id).padStart(4, '0')}.json`, sha256: null, size_bytes: int(2, 40) * 1024, captured_at: detected_at, status: 'AVAILABLE', created_at: detected_at });
+    else evidence.push({ id: evidence.length + 1, incident_id: id, type: 'PCAP', reference: `pcaps/incident_${String(id).padStart(4, '0')}.pcap`, sha256: Array.from({ length: 64 }, () => '0123456789abcdef'[int(0, 15)]).join(''), size_bytes: int(40, 4000) * 1024, captured_at: detected_at, status: ageDays > 10 ? 'ARCHIVED' : 'AVAILABLE', created_at: detected_at });
 
     // timeline, responses, blocklist, audit
     let t = detected + 5000;
@@ -141,6 +221,9 @@ export function buildSeed(now = new Date()) {
       const expires = t + 720 * 60000;
       blocklist.push({ id: blocklist.length + 1, ip: src, incident_id: id, reason: `Automated: ${type} risk ${score}`, status: expires > T ? 'ACTIVE' : 'EXPIRED', origin, created_by: actorName, created_at: isoAt(t), applied_at: isoAt(t), expires_at: isoAt(expires), response_id: respId });
       ev('RESPONSE', { actor: actorName, note: `Source ${src} added to blocklist for 720 min (${origin.toLowerCase()})` });
+      // Member 2's Wazuh Active Response drops the source on the targeted host.
+      const up = agentUp(tgt, t);
+      wazuh_active_responses.push({ id: wazuh_active_responses.length + 1, at: isoAt(t + 1500), command: 'firewall-drop', agent_id: tgt.agent_id, agent_name: tgt.host, srcip: src, timeout_sec: 720 * 60, status: up ? 'EXECUTED' : 'FAILED', message: up ? `iptables -I INPUT -s ${src} -j DROP` : 'Agent not connected', incident_id: id, response_id: respId, created_at: isoAt(t + 1500) });
       ev('STATUS_CHANGED', { actor: 'system', from_status: 'NEW', to_status: 'CONTAINED', note: 'Source IP blocked' });
       inc.response_taken = `Source IP blocked (${origin.toLowerCase()}, 720 min)`;
       audit.push({ id: 0, at: isoAt(t), user_id: null, user_name: actorName, role: 'SYSTEM', action: 'IP_BLOCKED', target: src, result: 'SUCCESS', details: { incident: code, origin } });
@@ -198,10 +281,31 @@ export function buildSeed(now = new Date()) {
     traffic_stats.push({ id: i, bucket: isoAt(h), packets: pkt + extra, bytes: (pkt + extra) * int(420, 760), flows: Math.round(pkt / int(18, 30)), created_at: isoAt(h) });
   }
 
+  // Everyday Wazuh events over the last 7 days.
+  const pickNoise = () => { let x = r(); for (const n of WAZUH_NOISE) { if ((x -= n.w) < 0) return n; } return WAZUH_NOISE[0]; };
+  for (let i = 0; i < 90; i++) {
+    const tgt = pick(TARGETS);
+    const at = T - Math.floor(r() * 7 * 24 * HOUR);
+    if (!agentUp(tgt, at)) continue;
+    const rule = pickNoise();
+    const sl = syslogTime(at);
+    const fromAdmin = ['5715', '5501', '2502'].includes(rule.id);
+    const log = rule.id === '550' ? `File '/etc/${pick(['passwd', 'hosts', 'ssh/sshd_config', 'crontab'])}' checksum changed.`
+      : rule.id === '510' ? `Trojaned version of file '/bin/${pick(['diff', 'ls', 'chown'])}' detected. Signature used: 'bash|^/bin/sh|file\\.h|proc\\.h' (Generic).`
+      : `${sl} ${tgt.host} ${rule.id === '2502' ? `sshd[${int(1000, 9999)}]: error: maximum authentication attempts exceeded for labuser from ${ADMIN_WORKSTATION}` : rule.id === '5715' ? `sshd[${int(1000, 9999)}]: Accepted publickey for labuser from ${ADMIN_WORKSTATION} port ${int(40000, 60000)} ssh2` : `sshd[${int(1000, 9999)}]: pam_unix(sshd:session): session ${rule.id === '5501' ? 'opened' : 'closed'} for user labuser`}`;
+    alerts.push(wazuhAlert(rule, { at, tgt, src: fromAdmin ? ADMIN_WORKSTATION : null, port: fromAdmin ? 22 : null, log }));
+  }
+
+  const wazuh_agents = TARGETS.map((x, i) => {
+    const down = x.agent_id === '004';
+    return { id: i + 1, agent_id: x.agent_id, name: x.host, ip: x.ip, os: x.os, version: 'v4.9.2', group: x.os.startsWith('Windows') ? 'windows-targets' : 'linux-targets', status: down ? 'DISCONNECTED' : 'ACTIVE', last_keepalive: isoAt(down ? agentDownAt : T - int(5, 50) * 1000), registered_at: isoAt(T - 30 * 24 * HOUR), created_at: isoAt(T - 30 * 24 * HOUR) };
+  });
+
   const detection_rules = RULES.map((x) => ({ ...x, updated_at: isoAt(T - 9 * 24 * HOUR), updated_by: 'Ayesha Admin', created_at: isoAt(T - 30 * 24 * HOUR) }));
 
   return {
     users, incidents, alerts, evidence, incident_events: events, responses, blocklist, watchlist,
     audit_logs: audit, network_events, traffic_stats, detection_rules,
+    wazuh_agents, wazuh_active_responses,
   };
 }

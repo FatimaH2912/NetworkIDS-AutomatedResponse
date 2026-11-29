@@ -7,6 +7,7 @@
 export const TABLES = [
   'users', 'network_events', 'incidents', 'alerts', 'evidence', 'incident_events',
   'responses', 'blocklist', 'watchlist', 'audit_logs', 'detection_rules', 'traffic_stats',
+  'wazuh_agents', 'wazuh_active_responses',
 ];
 
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
