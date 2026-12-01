@@ -1,0 +1,16 @@
+{
+  "name": "hybrid-analytics",
+  "version": "1.0.0",
+  "description": "Member 3: attack classification, risk scoring, correlation and evaluation",
+  "main": "output/server.js",
+  "scripts": {
+    "start": "node output/server.js",
+    "test": "node --test",
+    "demo": "node evaluation/runEvaluation.js",
+    "sensitivity": "node risk-scoring/sensitivity.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "express": "^4.19.2"
+  }
+}

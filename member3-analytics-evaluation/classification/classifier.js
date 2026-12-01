@@ -5,7 +5,7 @@
 //   1. summarize(alerts)  -> boil many alerts from ONE IP down to a few numbers
 //   2. classify(summary)  -> compare those numbers to the thresholds in config.js
 
-const defaultConfig = require("./config");
+const defaultConfig = require("../config");
 
 // Adds up the numbers of the alerts from one IP.
 function summarize(alerts) {

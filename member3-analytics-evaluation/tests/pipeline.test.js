@@ -6,12 +6,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { fromWazuhAlert, fromNetworkAlert } = require("../analytics/converters");
-const { ingestAlerts, getIncidentWithEvidence } = require("../analytics/handlers");
-const { createMemoryStore } = require("../analytics/store.memory");
-const { portScan, bruteForce, flood } = require("../analytics/mockAlerts");
-const { newRun, recordResult, buildReport } = require("../eval/testRuns");
-const { evaluateRuns } = require("../eval/replayModes");
+const { fromWazuhAlert, fromNetworkAlert } = require("../mock-input/converters");
+const { ingestAlerts, getIncidentWithEvidence } = require("../output/handlers");
+const { createMemoryStore } = require("../output/store.memory");
+const { portScan, bruteForce, flood } = require("../mock-input/mockAlerts");
+const { newRun, recordResult, buildReport } = require("../evaluation/testRuns");
+const { evaluateRuns } = require("../evaluation/replayModes");
 
 // A typical-looking Wazuh alert (layout of alerts.json). Check against Member 2's real file.
 const wazuhFail = (ip, sec, target = "10.0.0.11") => ({

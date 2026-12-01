@@ -1,0 +1,46 @@
+[
+  {
+    "alert_id": "alert-00001",
+    "schema_version": 1,
+    "timestamp": "2026-11-22T14:00:05.000Z",
+    "source": "wazuh",
+    "src_ip": "10.0.0.60",
+    "dst_ips": [
+      "10.0.0.11"
+    ],
+    "dst_ports": [
+      22
+    ],
+    "protocol": "tcp",
+    "event_count": 60,
+    "failed_auths": 60,
+    "bytes": 0,
+    "packets": 0,
+    "window_seconds": 60,
+    "detection_confidence": 0.9,
+    "hint": "",
+    "description": "sshd: multiple failed logins"
+  },
+  {
+    "alert_id": "alert-00002",
+    "schema_version": 1,
+    "timestamp": "2026-11-22T14:00:00.000Z",
+    "source": "network",
+    "src_ip": "10.0.0.60",
+    "dst_ips": [
+      "10.0.0.11"
+    ],
+    "dst_ports": [
+      22
+    ],
+    "protocol": "tcp",
+    "event_count": 60,
+    "failed_auths": 0,
+    "bytes": 54000,
+    "packets": 720,
+    "window_seconds": 60,
+    "detection_confidence": 0.8,
+    "hint": "",
+    "description": "Repeated connections to SSH"
+  }
+]

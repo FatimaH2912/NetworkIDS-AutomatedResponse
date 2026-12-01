@@ -5,12 +5,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { createAlert, validateAlert } = require("../analytics/schema");
-const { summarize, classify } = require("../analytics/classifier");
-const { logSat, linCap, bandFor, scoreIncident } = require("../analytics/scoring");
-const { dedupe, buildIncidents } = require("../analytics/correlator");
-const { portScan, bruteForce, flood } = require("../analytics/mockAlerts");
-const { overallMetrics, latencyStats } = require("../eval/metrics");
+const { createAlert, validateAlert } = require("../mock-input/schema");
+const { summarize, classify } = require("../classification/classifier");
+const { logSat, linCap, bandFor, scoreIncident } = require("../risk-scoring/scoring");
+const { dedupe, buildIncidents } = require("../correlation/correlator");
+const { portScan, bruteForce, flood } = require("../mock-input/mockAlerts");
+const { overallMetrics, latencyStats } = require("../evaluation/metrics");
 
 // Helper: classify a list of alerts and return just the attack type.
 const typeOf = (alerts) => classify(summarize(alerts)).attackType;
