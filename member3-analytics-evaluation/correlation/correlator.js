@@ -8,9 +8,9 @@
 //     network sensor and one from Wazuh, the incident lists both sources and
 //     gets the correlation bonus in scoring.js.
 
-const defaultConfig = require("./config");
-const { summarize, classify } = require("./classifier");
-const { scoreIncident } = require("./scoring");
+const defaultConfig = require("../config");
+const { summarize, classify } = require("../classification/classifier");
+const { scoreIncident } = require("../risk-scoring/scoring");
 
 // Removes exact duplicates (same id, or same content from the same source).
 function dedupe(alerts) {
