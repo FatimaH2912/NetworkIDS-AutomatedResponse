@@ -1,0 +1,10 @@
+{
+  "name": "member1-network-detection",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Network detectors: PCAP -> CSV -> rules -> alerts",
+  "scripts": {
+    "test": "node --test tests/detectors.test.js",
+    "detect": "node rules/runDetectors.js"
+  }
+}
