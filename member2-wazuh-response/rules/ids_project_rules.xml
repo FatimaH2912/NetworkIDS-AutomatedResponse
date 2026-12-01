@@ -1,0 +1,78 @@
+<!--
+  FILE: rules/ids_project_rules.xml
+  LANGUAGE: Wazuh rule XML (Wazuh only reads rules in this format).
+  INSTALLED TO: /var/ossec/etc/rules/  on the Wazuh SERVER (done by wazuh-setup/deployCustomRules.js)
+
+  WHAT IT DOES
+  These are the project's four host-based detection rules (port scan, brute force, DoS-like, suspicious).
+  Custom rule IDs must be 100000 or higher; we use 100100-100199.
+
+  HOW THE FREQUENCY RULES WORK
+    frequency="N" timeframe="S"  -> fire when the base event was seen N times within S seconds
+    same_source_ip               -> ...and all those events came from the SAME attacker IP
+    not_same_field / same_field  -> ...and the named decoded field (here dstport) was different / identical each time
+    ignore="30"                  -> after firing, stay quiet for 30 s so one attack does not create an alert storm
+  TUNING: change frequency / timeframe below to make a rule more or less sensitive (same idea as Member 1's thresholds).
+
+  The <group> names (ids_port_scan, ...) are what ingestion/wazuhIngest.js uses to label each alert's attack type.
+-->
+<group name="ids_project,">
+
+  <!-- BASE RULE 100100: one logged inbound TCP connection attempt (SYN).
+       Level 2 is below Wazuh's default alert threshold (3), so it is NOT written to alerts.json,
+       but the frequency rules below can still count it. -->
+  <rule id="100100" level="2">
+    <decoded_as>idsprobe</decoded_as>
+    <description>IDS probe: inbound TCP SYN logged</description>
+    <group>ids_probe,</group>
+  </rule>
+
+  <!-- RULE 100110 - PORT SCAN: 15+ attempts from one source to DIFFERENT ports within 10 seconds -->
+  <rule id="100110" level="10" frequency="15" timeframe="10" ignore="30">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_source_ip />
+    <not_same_field>dstport</not_same_field>
+    <description>IDS: Port scan - one source probing many different ports</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>ids_port_scan,recon,</group>
+  </rule>
+
+  <!-- RULE 100120 - BRUTE FORCE: 6+ failed SSH logins from one source within 60 seconds.
+       Uses Wazuh's built-in "authentication_failed" group, so no custom decoder is needed for SSH. -->
+  <rule id="100120" level="10" frequency="6" timeframe="60" ignore="30">
+    <if_matched_group>authentication_failed</if_matched_group>
+    <same_source_ip />
+    <match>sshd</match>
+    <description>IDS: Brute force - repeated SSH authentication failures from one source</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>ids_brute_force,authentication_failures,</group>
+  </rule>
+
+  <!-- RULE 100130 - DoS / HIGH VOLUME: 100+ attempts from one source to the SAME port within 10 seconds -->
+  <rule id="100130" level="12" frequency="100" timeframe="10" ignore="30">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_source_ip />
+    <same_field>dstport</same_field>
+    <description>IDS: DoS-like high-volume connection attempts from one source to one port</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>ids_high_volume,dos,</group>
+  </rule>
+
+  <!-- RULE 100140 - SUSPICIOUS REPEATED CONNECTIONS: 5+ attempts to the same sensitive port
+       (22 SSH, 23 Telnet, 3389 RDP, 445 SMB) within 30 seconds. Lower level: marks the source, does not block. -->
+  <rule id="100140" level="8" frequency="5" timeframe="30" ignore="30">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_source_ip />
+    <same_field>dstport</same_field>
+    <field name="dstport">^22$|^23$|^3389$|^445$</field>
+    <description>IDS: Suspicious repeated connections to a sensitive service port</description>
+    <group>ids_suspicious,</group>
+  </rule>
+
+</group>

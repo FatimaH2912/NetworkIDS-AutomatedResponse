@@ -1,0 +1,30 @@
+<!--
+  FILE: active-response/manager_ossec_snippet.xml
+  LANGUAGE: Wazuh manager configuration XML.
+  APPENDED TO: /var/ossec/etc/ossec.conf  on the Wazuh SERVER (done by wazuh-setup/deployCustomRules.js)
+
+  WHAT IT DOES
+  Sets up the project's CONTROLLED AUTOMATED RESPONSE (temporary blocklist):
+    <command>          defines a response called "ids-block-ip" that runs active-response/ids-block-ip.js
+                       (installed on the test VM). timeout_allowed=yes lets Wazuh UNDO it automatically later.
+    <active-response>  says WHEN to run it: when rule 100110 (port scan), 100120 (brute force) or
+                       100130 (DoS-like) fires, run it on the agent that saw the attack (location=local),
+                       and undo it after 600 seconds (10 minutes).
+  Rule 100140 (suspicious) is deliberately NOT here: it only marks the source, it does not block it.
+  Responses only ever run on the designated test VMs, as required by the proposal.
+-->
+<!-- IDS PROJECT ACTIVE RESPONSE -->
+<ossec_config>
+  <command>
+    <name>ids-block-ip</name>
+    <executable>ids-block-ip.js</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <active-response>
+    <command>ids-block-ip</command>
+    <location>local</location>
+    <rules_id>100110,100120,100130</rules_id>
+    <timeout>600</timeout>
+  </active-response>
+</ossec_config>

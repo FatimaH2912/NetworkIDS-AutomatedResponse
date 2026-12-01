@@ -1,0 +1,31 @@
+<!--
+  FILE: agents/agent_ossec_snippet.xml
+  LANGUAGE: Wazuh agent configuration XML.
+  APPENDED TO: /var/ossec/etc/ossec.conf  on each TEST VM (done by agents/deployAgentComponents.js)
+
+  WHAT IT DOES
+  Tells the Wazuh agent on the test VM WHAT to watch and send to the Wazuh server:
+    1. /var/log/auth.log      - SSH and login events (used for brute-force detection, rule 100120)
+    2. /var/log/idsprobe.log  - firewall connection-attempt lines (used for port scan / DoS / suspicious rules)
+    3. /etc/ssh               - file-integrity monitoring: alerts if SSH configuration files change
+  The marker comment on the next line is how the deploy script knows it already added this block.
+-->
+<!-- IDS PROJECT AGENT CONFIG -->
+<ossec_config>
+  <!-- SSH / authentication logs -->
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+
+  <!-- Firewall probe log (created by rsyslog, see agents/rsyslog_idsprobe.conf) -->
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/idsprobe.log</location>
+  </localfile>
+
+  <!-- File changes on sensitive SSH configuration (real-time monitoring) -->
+  <syscheck>
+    <directories realtime="yes" check_all="yes">/etc/ssh</directories>
+  </syscheck>
+</ossec_config>

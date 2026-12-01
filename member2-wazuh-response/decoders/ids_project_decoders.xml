@@ -1,0 +1,34 @@
+<!--
+  FILE: decoders/ids_project_decoders.xml
+  LANGUAGE: Wazuh decoder XML (Wazuh only reads decoders in this format).
+  INSTALLED TO: /var/ossec/etc/decoders/  on the Wazuh SERVER (done by wazuh-setup/deployCustomRules.js)
+
+  WHAT IT DOES
+  A "decoder" teaches Wazuh how to read a log line and split it into named fields.
+  Our victim VM's firewall (iptables) writes one line per new inbound TCP connection, tagged "IDSPROBE: ".
+  Example line:
+    IDSPROBE: IN=eth0 OUT= MAC=.. SRC=192.168.56.30 DST=192.168.56.20 LEN=60 ... PROTO=TCP SPT=40000 DPT=22 ... SYN
+  These decoders extract: srcip (attacker), dstip (target), protocol, srcport, dstport.
+  The rules in rules/ids_project_rules.xml then use those fields (e.g. "same source IP", "different dstport").
+
+  HOW TO TEST (on the server):  sudo /var/ossec/bin/wazuh-logtest   then paste the example line above.
+-->
+
+<!-- PARENT decoder: recognises any log line containing the tag "IDSPROBE: " -->
+<decoder name="idsprobe">
+  <prematch>IDSPROBE: </prematch>
+</decoder>
+
+<!-- CHILD decoder 1: pulls the source and destination IP addresses out of the line -->
+<decoder name="idsprobe-addresses">
+  <parent>idsprobe</parent>
+  <regex>SRC=(\S+) DST=(\S+) </regex>
+  <order>srcip,dstip</order>
+</decoder>
+
+<!-- CHILD decoder 2: pulls the protocol and the source/destination ports out of the line -->
+<decoder name="idsprobe-ports">
+  <parent>idsprobe</parent>
+  <regex>PROTO=(\w+) SPT=(\d+) DPT=(\d+)</regex>
+  <order>protocol,srcport,dstport</order>
+</decoder>

@@ -1,0 +1,13 @@
+{
+  "name": "wazuh-response",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wazuh platform, host-based detection rules, alert ingestion, blocklist and automated response. Node.js only, no npm packages needed. Shortcuts: npm test | npm run demo | npm run ingest | npm run blocklist -- list",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node ingestion/wazuhIngest.js --once --input tests/sample_wazuh_alerts.json --out-dir output/demo --no-blocklist",
+    "ingest": "node ingestion/wazuhIngest.js --follow --input /var/ossec/logs/alerts/alerts.json",
+    "blocklist": "node blocklist/blocklistManager.js"
+  }
+}
