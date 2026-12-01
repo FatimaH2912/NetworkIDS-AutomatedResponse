@@ -1,0 +1,6 @@
+{
+  "port_scan":  { "distinct_ports": 15, "window_seconds": 10 },
+  "brute_force": { "login_ports": [22], "connection_count": 10, "window_seconds": 30 },
+  "high_volume": { "packets_per_second": 1000, "duration_seconds": 5 },
+  "suspicious_activity": { "connection_count": 30, "window_seconds": 60 }
+}
