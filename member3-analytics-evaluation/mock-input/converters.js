@@ -1,16 +1,4 @@
 // converters.js
-// Turns the RAW alerts of Member 1 (network) and Member 2 (Wazuh) into the
-// shared alert format from schema.js.
-//
-// ASSUMPTION WARNING: Members 1 and 2 have not delivered their code yet.
-//  - fromWazuhAlert follows the normal layout of Wazuh's alerts.json
-//    (timestamp, rule.{id,level,description,groups}, agent.{name,ip}, data.srcip).
-//    Member 2's ingestion service may already do this conversion; if so, you
-//    can skip this file for their alerts. Check against their real sample.
-//  - fromNetworkAlert accepts several likely field names. When Member 1 sends
-//    real samples, edit the FIELD_ALIASES list below to match.
-
-// converters.js
 // Converts raw Member 1 network alerts and Member 2 Wazuh alerts
 // into Member 3's shared alert format.
 
@@ -266,31 +254,131 @@ function fromNetworkAlert(raw) {
   });
 }
 
+
+// ---------- Shared group format (Members 1 and 2) ----------
+// Members 1 and 2 both emit: source_ip, target, raw_type, evidence (+ timestamp,
+// rule_id, confidence/severity). Field names inside `evidence` are ALIASED below
+// because I could not see their real samples. Edit the lists to match them.
+
+const EVIDENCE_ALIASES = {
+  connections: ["connection_count", "connections", "attempt_count", "attempts", "event_count", "count"],
+  failed: ["failed_auths", "failed_attempts", "failed_logins", "attempt_count", "attempts"],
+  packets: ["packet_count", "packets", "total_packets"],
+  bytes: ["bytes", "total_bytes"],
+  ports: ["dst_ports", "ports", "target_ports"],
+  port: ["dstport", "dst_port", "port"],
+  window: ["window_seconds", "duration_seconds", "window", "duration"],
+};
+
+function fromEvidence(evidence, name) {
+  return firstDefined(...EVIDENCE_ALIASES[name].map((k) => evidence[k]));
+}
+
+// Splits "10.0.0.11:22", "10.0.0.11", or a list into { ips, ports }.
+function parseTarget(target) {
+  const items = Array.isArray(target) ? target : target ? [target] : [];
+  const ips = [];
+  const ports = [];
+  for (const t of items) {
+    const [ip, port] = String(t).split(":");
+    if (ip) ips.push(ip);
+    if (port && Number.isInteger(Number(port))) ports.push(Number(port));
+  }
+  return { ips, ports };
+}
+
+function inferSource(raw, evidence) {
+  const s = String(raw.source || raw.detection_source || raw.origin || "").toLowerCase();
+  if (s === "wazuh" || s === "network") return s;
+  if (evidence.agent || evidence.wazuh_groups || String(raw.rule_id || "").match(/^\d+$/)) return "wazuh";
+  return "network";
+}
+
+function fromSharedAlert(raw) {
+  if (!raw || typeof raw !== "object") throw new Error("Alert must be an object");
+  const evidence = raw.evidence && typeof raw.evidence === "object" ? raw.evidence : {};
+  const source = inferSource(raw, evidence);
+  const rawType = String(raw.raw_type || raw.type || "");
+  const typeLc = rawType.toLowerCase();
+
+  const { ips, ports: targetPorts } = parseTarget(raw.target ?? raw.dst_ips ?? raw.dst_ip);
+  const evPorts = fromEvidence(evidence, "ports");
+  const evPort = fromEvidence(evidence, "port");
+  let portValues = Array.isArray(evPorts) ? evPorts : evPorts !== undefined ? [evPorts] : evPort !== undefined ? [evPort] : targetPorts;
+  if (portValues.length === 0 && source === "wazuh" && typeLc.includes("brute")) portValues = [22];
+  const dstPorts = portValues.map((p) => toNumber(p, NaN)).filter((p) => Number.isInteger(p) && p >= 0 && p <= 65535);
+
+  const distinctPorts = toNumber(firstDefined(evidence.distinct_ports, raw.distinct_ports), dstPorts.length);
+  const packetCount = toNumber(fromEvidence(evidence, "packets"), 0);
+  // No connection count? Port scans report distinct_ports; floods report packets
+  // (the same choice mockAlerts.js makes for floods).
+  const fallbackEvents = typeLc.includes("volume") || typeLc.includes("dos") ? packetCount : distinctPorts;
+  const eventCount = toNumber(fromEvidence(evidence, "connections"), Math.max(1, fallbackEvents));
+  let failedAuths = toNumber(fromEvidence(evidence, "failed"), NaN);
+  if (!Number.isFinite(failedAuths)) {
+    failedAuths = source === "wazuh" && typeLc.includes("brute") ? eventCount : 0;
+  }
+
+  const conf = firstDefined(raw.detection_confidence, raw.confidence);
+  const confidence = conf === undefined ? 0.7 : Math.max(0, Math.min(1, toNumber(conf, 0.7)));
+
+  return createAlert({
+    alert_id: raw.alert_id || raw.id,
+    source,
+    src_ip: raw.source_ip || raw.src_ip,
+    timestamp: normalizeTimestamp(raw.timestamp || raw.detected_at),
+    dst_ips: ips,
+    dst_ports: dstPorts,
+    protocol: String(evidence.protocol || raw.protocol || "tcp").toLowerCase(),
+    event_count: eventCount,
+    failed_auths: failedAuths,
+    bytes: toNumber(fromEvidence(evidence, "bytes"), 0),
+    packets: toNumber(fromEvidence(evidence, "packets"), 0),
+    window_seconds: toNumber(fromEvidence(evidence, "window"), 60),
+    distinct_ports: distinctPorts,
+    rule_id: String(raw.rule_id || ""),
+    raw_type: rawType,
+    evidence: { ...evidence },
+    detection_confidence: confidence,
+    hint: typeLc.includes("suspicious") ? "suspicious" : raw.hint || "",
+    description: [raw.description, raw.rule_id ? `Rule: ${raw.rule_id}` : "", rawType ? `Type: ${rawType}` : ""].filter(Boolean).join(" | "),
+  });
+}
+
+// Guess the format of one raw alert.
+function detectFormat(raw) {
+  if (raw && raw.source_ip !== undefined) return "group";
+  if (raw && raw.rule && (raw.agent || raw.data)) return "wazuh";
+  if (raw && raw.schema_version !== undefined && raw.src_ip) return "shared";
+  return "network";
+}
+
 // ---------- Batch conversion ----------
-
 // format:
-//   "shared"  = already in the shared alert format
-//   "wazuh"   = raw Wazuh alerts
-//   "network" = raw Member 1 network alerts
-function convertAll(rawList, format) {
-  if (!Array.isArray(rawList)) {
-    throw new Error("Expected an array of alerts");
-  }
+//   "auto"    = detect each alert (default). Members 1 and 2 use the group format.
+//   "group"   = Members 1 and 2 shared group format (source_ip, target, raw_type, evidence)
+//   "wazuh"   = truly raw Wazuh alerts.json entries (only if Member 2 sends them unconverted)
+//   "network" = legacy flat network alerts
+//   "shared"  = already in this schema (src_ip, dst_ips ...)
+function convertOne(raw, format = "auto") {
+  const f = format === "auto" ? detectFormat(raw) : format;
+  if (f === "group") return fromSharedAlert(raw);
+  if (f === "wazuh") return fromWazuhAlert(raw);
+  if (f === "network") return fromNetworkAlert(raw);
+  return raw;
+}
 
-  if (format === "wazuh") {
-    return rawList.map(fromWazuhAlert);
-  }
-
-  if (format === "network") {
-    return rawList.map(fromNetworkAlert);
-  }
-
-  return rawList;
+function convertAll(rawList, format = "auto") {
+  if (!Array.isArray(rawList)) throw new Error("Expected an array of alerts");
+  return rawList.map((r) => convertOne(r, format));
 }
 
 module.exports = {
   fromWazuhAlert,
   fromNetworkAlert,
+  fromSharedAlert,
+  detectFormat,
+  convertOne,
   convertAll,
   confidenceFromLevel,
 };
