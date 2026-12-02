@@ -13,7 +13,9 @@ function summarize(alerts) {
   const targets = new Set();
   const sources = new Set();
   let suspicious = false;
+  const rawTypes = new Set(); // what Members 1 and 2's own rules called it
   let confidence = 0;
+  let distinctPorts = 0; // Member 1 may report a port COUNT without listing every port
 
   // We total the numbers PER SOURCE first, then take the biggest.
   // Why: if the network sensor AND Wazuh both report the same 50 login attempts,
@@ -30,6 +32,8 @@ function summarize(alerts) {
     a.dst_ports.forEach((p) => ports.add(p));
     a.dst_ips.forEach((ip) => targets.add(ip));
     if (a.hint === "suspicious") suspicious = true;
+    if (a.raw_type) rawTypes.add(String(a.raw_type).toLowerCase());
+    distinctPorts = Math.max(distinctPorts, a.distinct_ports || 0);
     confidence = Math.max(confidence, a.detection_confidence);
     windowSeconds = Math.max(windowSeconds, a.window_seconds);
 
@@ -58,6 +62,7 @@ function summarize(alerts) {
     last_seen: new Date(lastMs).toISOString(),
     durationSec,
     ports: [...ports].sort((a, b) => a - b),
+    portCount: Math.max(ports.size, distinctPorts),
     targets: [...targets].sort(),
     events,
     failedAuths,
@@ -68,8 +73,17 @@ function summarize(alerts) {
     eventsPerMin: events / (durationSec / 60),
     confidence,
     suspicious,
+    rawTypes: [...rawTypes].sort(),
   };
 }
+
+// What Members 1 and 2 call each attack in their raw_type field.
+const RAW_TYPE_MAP = {
+  port_scan: "PORT_SCAN",
+  brute_force: "BRUTE_FORCE",
+  high_volume: "HIGH_VOLUME",
+  suspicious_activity: "SUSPICIOUS",
+};
 
 // Decides the attack type. Returns the main type and every type that matched.
 function classify(summary, cfg = defaultConfig) {
@@ -91,9 +105,17 @@ function classify(summary, cfg = defaultConfig) {
     matched.push("BRUTE_FORCE");
   }
 
-  if (summary.ports.length >= t.portScanPorts) matched.push("PORT_SCAN");
+  if (summary.portCount >= t.portScanPorts) matched.push("PORT_SCAN");
 
   if (summary.suspicious) matched.push("SUSPICIOUS");
+
+  // The detectors (Member 1 rules, Member 2 Wazuh rules) already applied their own
+  // thresholds before raising an alert, and Wazuh alerts carry no counts at all.
+  // So a detector's raw_type counts as a match too.
+  for (const rt of summary.rawTypes || []) {
+    const type = RAW_TYPE_MAP[rt];
+    if (type && !matched.includes(type)) matched.push(type);
+  }
 
   // If several matched, the first one in the precedence list wins.
   const attackType = cfg.precedence.find((type) => matched.includes(type)) || "NORMAL";
