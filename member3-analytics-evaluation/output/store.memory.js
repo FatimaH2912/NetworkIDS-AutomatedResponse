@@ -62,6 +62,14 @@ function createMemoryStore() {
     async addBlock(entry) {
       blocklist.push({ ...entry, created_at: new Date().toISOString() });
     },
+    // Latest block entry for this IP gets a new status (requested -> active -> removed).
+    async updateBlockStatus(ip, status) {
+      const entry = [...blocklist].reverse().find((b) => b.src_ip === ip);
+      if (!entry) return null;
+      entry.status = status;
+      entry.updated_at = new Date().toISOString();
+      return entry;
+    },
     async listBlocklist() {
       return [...blocklist];
     },
