@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { authenticate, requirePermission, requireIngestKey } from '../middleware/auth.js';
 import { permissionsFor } from '../services/rbac.js';
 import { createWazuhIngest } from '../services/wazuhIngest.js';
+import { createAnalyticsIngest } from '../services/analyticsIngest.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const intId = (req) => {
@@ -129,11 +130,14 @@ export function buildRouter({ services, authProvider, config, store }) {
   // ----------------------------------------- machine ingest (Members 1-3, and Wazuh from Member 2)
   const ingest = express.Router();
   const wazuh = createWazuhIngest({ store, audit: services.audit });
+  const analytics = createAnalyticsIngest({ services });
   ingest.use(requireIngestKey(config.ingestApiKey));
   ingest.post('/incidents', wrap(async (req, res) => {
     const result = await services.ingestIncident(req.body);
     res.status(result.created ? 201 : 200).json(result);
   }));
+  // Member 3's incidents, in Member 3's own format (see src/services/analyticsIngest.js).
+  ingest.post('/analytics-incidents', wrap(async (req, res) => res.json(await analytics.ingest(req.body))));
   ingest.post('/traffic', wrap(async (req, res) => res.json(await services.ingestTraffic(req.body?.buckets))));
   ingest.get('/rules', wrap(async (req, res) => res.json(await services.rulesForPipeline())));
   ingest.post('/wazuh/agents', wrap(async (req, res) => res.json(await wazuh.upsertAgents(req.body))));

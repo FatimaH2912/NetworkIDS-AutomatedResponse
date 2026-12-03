@@ -1,0 +1,568 @@
+[
+  {
+    "incident_id": "INC-192.168.56.10-1796206530000",
+    "src_ip": "192.168.56.10",
+    "attack_type": "BRUTE_FORCE",
+    "also_matched": [
+      "PORT_SCAN"
+    ],
+    "risk_score": 57,
+    "risk_band": "High",
+    "sources": [
+      "network",
+      "wazuh"
+    ],
+    "correlated": true,
+    "first_seen": "2026-12-02T10:15:30.000Z",
+    "last_seen": "2026-12-02T10:20:09.000Z",
+    "alert_ids": [
+      "NET-0001",
+      "NET-0002",
+      "WAZ-corr-1"
+    ],
+    "summary": {
+      "src_ip": "192.168.56.10",
+      "sources": [
+        "network",
+        "wazuh"
+      ],
+      "first_seen": "2026-12-02T10:15:30.000Z",
+      "last_seen": "2026-12-02T10:20:09.000Z",
+      "durationSec": 339,
+      "ports": [
+        22
+      ],
+      "portCount": 120,
+      "targets": [
+        "192.168.56.20"
+      ],
+      "events": 144,
+      "failedAuths": 1,
+      "attempts": 144,
+      "bytes": 0,
+      "packets": 240,
+      "packetsPerSec": 0.7079646017699115,
+      "eventsPerMin": 25.48672566371681,
+      "confidence": 0.7,
+      "suspicious": false,
+      "rawTypes": [
+        "brute_force",
+        "port_scan"
+      ]
+    },
+    "factors": {
+      "type": 0.7,
+      "attempts": 0.7203517712512958,
+      "systems": 0.25,
+      "ports": 1,
+      "volume": 0,
+      "frequency": 0.21238938053097342
+    },
+    "bonus": 15,
+    "status": "open",
+    "created_at": "2026-12-03T18:24:55.447Z",
+    "updated_at": "2026-12-03T18:24:55.447Z",
+    "evidence": [
+      {
+        "alert_id": "NET-0001",
+        "schema_version": 1,
+        "timestamp": "2026-12-02T10:15:30.000Z",
+        "source": "network",
+        "src_ip": "192.168.56.10",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [],
+        "protocol": "tcp",
+        "event_count": 120,
+        "failed_auths": 0,
+        "bytes": 0,
+        "packets": 240,
+        "window_seconds": 8,
+        "distinct_ports": 120,
+        "rule_id": "NET-PORTSCAN",
+        "raw_type": "port_scan",
+        "evidence": {
+          "distinct_ports": 120,
+          "window_seconds": 8,
+          "packet_count": 240,
+          "protocol": "TCP",
+          "pcap_file": "evidence_001.pcap"
+        },
+        "detection_confidence": 0.7,
+        "hint": "",
+        "description": "Rule: NET-PORTSCAN | Type: port_scan"
+      },
+      {
+        "alert_id": "NET-0002",
+        "schema_version": 1,
+        "timestamp": "2026-12-02T10:20:05.000Z",
+        "source": "network",
+        "src_ip": "192.168.56.10",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [
+          22
+        ],
+        "protocol": "tcp",
+        "event_count": 24,
+        "failed_auths": 0,
+        "bytes": 0,
+        "packets": 0,
+        "window_seconds": 30,
+        "distinct_ports": 1,
+        "rule_id": "NET-BRUTEFORCE",
+        "raw_type": "brute_force",
+        "evidence": {
+          "connection_count": 24,
+          "window_seconds": 30,
+          "dstport": 22,
+          "protocol": "TCP",
+          "pcap_file": "evidence_002.pcap"
+        },
+        "detection_confidence": 0.7,
+        "hint": "",
+        "description": "Rule: NET-BRUTEFORCE | Type: brute_force"
+      },
+      {
+        "alert_id": "WAZ-corr-1",
+        "schema_version": 1,
+        "timestamp": "2026-12-02T10:20:09.000Z",
+        "source": "wazuh",
+        "src_ip": "192.168.56.10",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [
+          22
+        ],
+        "protocol": "tcp",
+        "event_count": 1,
+        "failed_auths": 1,
+        "bytes": 0,
+        "packets": 0,
+        "window_seconds": 60,
+        "distinct_ports": 1,
+        "rule_id": "WAZUH-100120",
+        "raw_type": "brute_force",
+        "evidence": {
+          "wazuh_rule_description": "IDS: Brute force - repeated SSH authentication failures from one source",
+          "wazuh_rule_level": 10,
+          "agent_id": "001",
+          "agent_name": "victim-01",
+          "dstuser": "root",
+          "full_log": "Nov 28 10:20:01 victim-01 sshd[1234]: Failed password for root from 192.168.56.30 port 51514 ssh2"
+        },
+        "detection_confidence": 0.7,
+        "hint": "",
+        "description": "Rule: WAZUH-100120 | Type: brute_force"
+      }
+    ]
+  },
+  {
+    "incident_id": "INC-192.168.56.10-1796207412000",
+    "src_ip": "192.168.56.10",
+    "attack_type": "HIGH_VOLUME",
+    "also_matched": [],
+    "risk_score": 50,
+    "risk_band": "High",
+    "sources": [
+      "network"
+    ],
+    "correlated": false,
+    "first_seen": "2026-12-02T10:30:12.000Z",
+    "last_seen": "2026-12-02T10:30:12.000Z",
+    "alert_ids": [
+      "NET-0003"
+    ],
+    "summary": {
+      "src_ip": "192.168.56.10",
+      "sources": [
+        "network"
+      ],
+      "first_seen": "2026-12-02T10:30:12.000Z",
+      "last_seen": "2026-12-02T10:30:12.000Z",
+      "durationSec": 6,
+      "ports": [],
+      "portCount": 0,
+      "targets": [
+        "192.168.56.20"
+      ],
+      "events": 25200,
+      "failedAuths": 0,
+      "attempts": 25200,
+      "bytes": 0,
+      "packets": 25200,
+      "packetsPerSec": 4200,
+      "eventsPerMin": 252000,
+      "confidence": 0.7,
+      "suspicious": false,
+      "rawTypes": [
+        "high_volume"
+      ]
+    },
+    "factors": {
+      "type": 0.8,
+      "attempts": 1,
+      "systems": 0.25,
+      "ports": 0,
+      "volume": 0,
+      "frequency": 1
+    },
+    "bonus": 0,
+    "status": "open",
+    "created_at": "2026-12-03T18:24:55.447Z",
+    "updated_at": "2026-12-03T18:24:55.447Z",
+    "evidence": [
+      {
+        "alert_id": "NET-0003",
+        "schema_version": 1,
+        "timestamp": "2026-12-02T10:30:12.000Z",
+        "source": "network",
+        "src_ip": "192.168.56.10",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [],
+        "protocol": "tcp",
+        "event_count": 25200,
+        "failed_auths": 0,
+        "bytes": 0,
+        "packets": 25200,
+        "window_seconds": 6,
+        "distinct_ports": 0,
+        "rule_id": "NET-DOS",
+        "raw_type": "high_volume",
+        "evidence": {
+          "packets_per_second": 4200,
+          "duration_seconds": 6,
+          "packet_count": 25200,
+          "protocol": "TCP",
+          "pcap_file": "evidence_003.pcap"
+        },
+        "detection_confidence": 0.7,
+        "hint": "",
+        "description": "Rule: NET-DOS | Type: high_volume"
+      }
+    ]
+  },
+  {
+    "incident_id": "INC-192.168.56.33-1796208108000",
+    "src_ip": "192.168.56.33",
+    "attack_type": "SUSPICIOUS",
+    "also_matched": [],
+    "risk_score": 28,
+    "risk_band": "Medium",
+    "sources": [
+      "network"
+    ],
+    "correlated": false,
+    "first_seen": "2026-12-02T10:41:48.000Z",
+    "last_seen": "2026-12-02T10:41:48.000Z",
+    "alert_ids": [
+      "NET-0004"
+    ],
+    "summary": {
+      "src_ip": "192.168.56.33",
+      "sources": [
+        "network"
+      ],
+      "first_seen": "2026-12-02T10:41:48.000Z",
+      "last_seen": "2026-12-02T10:41:48.000Z",
+      "durationSec": 60,
+      "ports": [
+        8080
+      ],
+      "portCount": 1,
+      "targets": [
+        "192.168.56.20"
+      ],
+      "events": 45,
+      "failedAuths": 0,
+      "attempts": 45,
+      "bytes": 0,
+      "packets": 0,
+      "packetsPerSec": 0,
+      "eventsPerMin": 45,
+      "confidence": 0.7,
+      "suspicious": true,
+      "rawTypes": [
+        "suspicious_activity"
+      ]
+    },
+    "factors": {
+      "type": 0.5,
+      "attempts": 0.5541724259706002,
+      "systems": 0.25,
+      "ports": 0.01,
+      "volume": 0,
+      "frequency": 0.375
+    },
+    "bonus": 0,
+    "status": "open",
+    "created_at": "2026-12-03T18:24:55.447Z",
+    "updated_at": "2026-12-03T18:24:55.447Z",
+    "evidence": [
+      {
+        "alert_id": "NET-0004",
+        "schema_version": 1,
+        "timestamp": "2026-12-02T10:41:48.000Z",
+        "source": "network",
+        "src_ip": "192.168.56.33",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [
+          8080
+        ],
+        "protocol": "tcp",
+        "event_count": 45,
+        "failed_auths": 0,
+        "bytes": 0,
+        "packets": 0,
+        "window_seconds": 60,
+        "distinct_ports": 1,
+        "rule_id": "NET-REPEAT",
+        "raw_type": "suspicious_activity",
+        "evidence": {
+          "connection_count": 45,
+          "window_seconds": 60,
+          "dstport": 8080,
+          "protocol": "TCP",
+          "pcap_file": "evidence_004.pcap"
+        },
+        "detection_confidence": 0.7,
+        "hint": "suspicious",
+        "description": "Rule: NET-REPEAT | Type: suspicious_activity"
+      }
+    ]
+  },
+  {
+    "incident_id": "INC-192.168.56.30-1795860930000",
+    "src_ip": "192.168.56.30",
+    "attack_type": "BRUTE_FORCE",
+    "also_matched": [
+      "PORT_SCAN"
+    ],
+    "risk_score": 26,
+    "risk_band": "Medium",
+    "sources": [
+      "wazuh"
+    ],
+    "correlated": false,
+    "first_seen": "2026-11-28T10:15:30.000Z",
+    "last_seen": "2026-11-28T10:20:01.000Z",
+    "alert_ids": [
+      "WAZ-1732788930.1001",
+      "WAZ-1732789201.2002"
+    ],
+    "summary": {
+      "src_ip": "192.168.56.30",
+      "sources": [
+        "wazuh"
+      ],
+      "first_seen": "2026-11-28T10:15:30.000Z",
+      "last_seen": "2026-11-28T10:20:01.000Z",
+      "durationSec": 331,
+      "ports": [
+        22,
+        443
+      ],
+      "portCount": 2,
+      "targets": [
+        "192.168.56.20"
+      ],
+      "events": 2,
+      "failedAuths": 1,
+      "attempts": 2,
+      "bytes": 0,
+      "packets": 0,
+      "packetsPerSec": 0,
+      "eventsPerMin": 0.36253776435045315,
+      "confidence": 0.7,
+      "suspicious": false,
+      "rawTypes": [
+        "brute_force",
+        "port_scan"
+      ]
+    },
+    "factors": {
+      "type": 0.7,
+      "attempts": 0.15901740961444308,
+      "systems": 0.25,
+      "ports": 0.02,
+      "volume": 0,
+      "frequency": 0.0030211480362537764
+    },
+    "bonus": 5,
+    "status": "open",
+    "created_at": "2026-12-03T18:24:55.447Z",
+    "updated_at": "2026-12-03T18:24:55.447Z",
+    "evidence": [
+      {
+        "alert_id": "WAZ-1732788930.1001",
+        "schema_version": 1,
+        "timestamp": "2026-11-28T10:15:30.000Z",
+        "source": "wazuh",
+        "src_ip": "192.168.56.30",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [
+          443
+        ],
+        "protocol": "tcp",
+        "event_count": 1,
+        "failed_auths": 0,
+        "bytes": 0,
+        "packets": 0,
+        "window_seconds": 60,
+        "distinct_ports": 1,
+        "rule_id": "WAZUH-100110",
+        "raw_type": "port_scan",
+        "evidence": {
+          "wazuh_rule_description": "IDS: Port scan - one source probing many different ports",
+          "wazuh_rule_level": 10,
+          "agent_id": "001",
+          "agent_name": "victim-01",
+          "protocol": "TCP",
+          "dstport": "443",
+          "mitre": [
+            "T1046"
+          ],
+          "full_log": "IDSPROBE: IN=eth0 OUT= SRC=192.168.56.30 DST=192.168.56.20 PROTO=TCP SPT=40000 DPT=443 SYN"
+        },
+        "detection_confidence": 0.7,
+        "hint": "",
+        "description": "Rule: WAZUH-100110 | Type: port_scan"
+      },
+      {
+        "alert_id": "WAZ-1732789201.2002",
+        "schema_version": 1,
+        "timestamp": "2026-11-28T10:20:01.000Z",
+        "source": "wazuh",
+        "src_ip": "192.168.56.30",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [
+          22
+        ],
+        "protocol": "tcp",
+        "event_count": 1,
+        "failed_auths": 1,
+        "bytes": 0,
+        "packets": 0,
+        "window_seconds": 60,
+        "distinct_ports": 1,
+        "rule_id": "WAZUH-100120",
+        "raw_type": "brute_force",
+        "evidence": {
+          "wazuh_rule_description": "IDS: Brute force - repeated SSH authentication failures from one source",
+          "wazuh_rule_level": 10,
+          "agent_id": "001",
+          "agent_name": "victim-01",
+          "dstuser": "root",
+          "full_log": "Nov 28 10:20:01 victim-01 sshd[1234]: Failed password for root from 192.168.56.30 port 51514 ssh2"
+        },
+        "detection_confidence": 0.7,
+        "hint": "",
+        "description": "Rule: WAZUH-100120 | Type: brute_force"
+      }
+    ]
+  },
+  {
+    "incident_id": "INC-192.168.56.31-1795861510000",
+    "src_ip": "192.168.56.31",
+    "attack_type": "HIGH_VOLUME",
+    "also_matched": [],
+    "risk_score": 22,
+    "risk_band": "Low",
+    "sources": [
+      "wazuh"
+    ],
+    "correlated": false,
+    "first_seen": "2026-11-28T10:25:10.000Z",
+    "last_seen": "2026-11-28T10:25:10.000Z",
+    "alert_ids": [
+      "WAZ-1732789510.3003"
+    ],
+    "summary": {
+      "src_ip": "192.168.56.31",
+      "sources": [
+        "wazuh"
+      ],
+      "first_seen": "2026-11-28T10:25:10.000Z",
+      "last_seen": "2026-11-28T10:25:10.000Z",
+      "durationSec": 60,
+      "ports": [
+        80
+      ],
+      "portCount": 1,
+      "targets": [
+        "192.168.56.20"
+      ],
+      "events": 1,
+      "failedAuths": 0,
+      "attempts": 1,
+      "bytes": 0,
+      "packets": 0,
+      "packetsPerSec": 0,
+      "eventsPerMin": 1,
+      "confidence": 0.7,
+      "suspicious": false,
+      "rawTypes": [
+        "high_volume"
+      ]
+    },
+    "factors": {
+      "type": 0.8,
+      "attempts": 0.10032881506161206,
+      "systems": 0.25,
+      "ports": 0.01,
+      "volume": 0,
+      "frequency": 0.008333333333333333
+    },
+    "bonus": 0,
+    "status": "open",
+    "created_at": "2026-12-03T18:24:55.447Z",
+    "updated_at": "2026-12-03T18:24:55.447Z",
+    "evidence": [
+      {
+        "alert_id": "WAZ-1732789510.3003",
+        "schema_version": 1,
+        "timestamp": "2026-11-28T10:25:10.000Z",
+        "source": "wazuh",
+        "src_ip": "192.168.56.31",
+        "dst_ips": [
+          "192.168.56.20"
+        ],
+        "dst_ports": [
+          80
+        ],
+        "protocol": "tcp",
+        "event_count": 1,
+        "failed_auths": 0,
+        "bytes": 0,
+        "packets": 0,
+        "window_seconds": 60,
+        "distinct_ports": 1,
+        "rule_id": "WAZUH-100130",
+        "raw_type": "high_volume",
+        "evidence": {
+          "wazuh_rule_description": "IDS: DoS-like high-volume connection attempts from one source to one port",
+          "wazuh_rule_level": 12,
+          "agent_id": "001",
+          "agent_name": "victim-01",
+          "protocol": "TCP",
+          "dstport": "80",
+          "full_log": "IDSPROBE: IN=eth0 SRC=192.168.56.31 DST=192.168.56.20 PROTO=TCP SPT=1111 DPT=80 SYN"
+        },
+        "detection_confidence": 0.7,
+        "hint": "",
+        "description": "Rule: WAZUH-100130 | Type: high_volume"
+      }
+    ]
+  }
+]

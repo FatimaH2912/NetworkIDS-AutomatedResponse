@@ -18,7 +18,7 @@ Node.js 20 or newer.
 cd member4-backend
 npm install
 npm start          # API on http://localhost:4000/api, mock mode (in-memory demo data)
-npm test           # 45 tests
+npm test           # 54 tests
 ```
 
 With no Supabase keys it runs in **mock mode**: seeded demo data held in memory, reset on restart.
@@ -41,6 +41,13 @@ npm run demo:ingest -- hybrid      # or port_scan | brute_force | dos | suspicio
 
 `hybrid` is a brute force reported by both the network sensor and the target's Wazuh agent.
 
+Send Member 3's analytics output (incidents in Member 3's own format):
+
+```sh
+npm run demo:analytics                     # real Member 3 output on Members 1 and 2's sample alerts
+npm run demo:analytics -- incidents.json   # or a file Member 3's code wrote
+```
+
 ## Folders
 
 | Folder | What's in it |
@@ -52,7 +59,7 @@ npm run demo:ingest -- hybrid      # or port_scan | brute_force | dos | suspicio
 | `database/` | `migrations/001_schema.sql`, `migrations/002_wazuh.sql`, `seed.sql` |
 | `mock-data/` | Demo dataset standing in for Members 1–3 (`seed.js`) and the in-memory store |
 | `scripts/` | `demo:ingest` (sends a sample incident) and `seed:supabase` (loads the demo data into Supabase) |
-| `tests/` | API, permission, lifecycle, automated response, Wazuh and password-reset tests, plus two checks against the dashboard: every call it makes has a route here (`dashboard-contract.test.js`), and the shared logic matches its copy (`shared-sync.test.js`) |
+| `tests/` | API, permission, Member 3 analytics ingest (`analytics-ingest.test.js`, on Member 3's real output in `tests/fixtures/`), lifecycle, automated response, Wazuh and password-reset tests, plus two checks against the dashboard: every call it makes has a route here (`dashboard-contract.test.js`), and the shared logic matches its copy (`shared-sync.test.js`) |
 | `api/` + `vercel.json` | Runs the API as a Vercel Function |
 
 ### Shared with the dashboard
@@ -82,6 +89,7 @@ Incidents carry `sources`: `["network"]`, `["wazuh"]` or `["network", "wazuh"]`.
 
 | Route | From | Body |
 |---|---|---|
+| `POST /api/ingest/analytics-incidents` | Member 3 | **Member 3's incidents exactly as her code produces them**, so nothing needs converting. Send what `ingestAlerts()` returns, a list of incidents, or one incident (with `evidence` from `GET /incidents/:id` if you have it). Details below. |
 | `POST /api/ingest/incidents` | Member 3 | A scored incident (format below). Its `alerts` may come from `"network"` or `"wazuh"`. Returns 201 when the incident is new, or 200 when it was merged into an open incident with the same `correlation_key`. |
 | `POST /api/ingest/traffic` | Member 1 | `{ "buckets": [{ "bucket": "<ISO hour>", "packets", "bytes", "flows" }] }` |
 | `GET /api/ingest/rules` | Members 1–2 | Enabled detection rules with their thresholds |
@@ -89,7 +97,17 @@ Incidents carry `sources`: `["network"]`, `["wazuh"]` or `["network", "wazuh"]`.
 | `POST /api/ingest/wazuh/alerts` | Member 2 | `{ "alerts": [{ "alert_id", "detected_at", "rule_id", "rule_name", "wazuh_level": 0-15, "agent_id", "source_ip", "groups", "full_log" }] }`, for host alerts that are not part of an attack. Re-sending an `alert_id` is ignored. |
 | `POST /api/ingest/wazuh/active-responses` | Member 2 | `{ "agent_id", "srcip", "status": "EXECUTED"\|"FAILED"\|"PENDING", "command", "message", "timeout_sec" }`. This is the result of a block on a host. |
 
-**A scored incident** (Member 3):
+**Member 3's format** (`POST /api/ingest/analytics-incidents`): `src_ip`, `attack_type`, `risk_score`, `sources`,
+`first_seen`, `alert_ids`, `summary`, `factors`, and optionally `evidence`. The backend translates each one:
+
+- `HIGH_VOLUME` becomes `DOS`. Each `incident_id` becomes the correlation key, so re-sending an incident updates it instead of duplicating it.
+- With `evidence`, every alert keeps its rule, Wazuh level, agent and log line, plus the PCAP file name.
+- Without `evidence`, alert ids starting `NET-` count as network alerts and ids starting `WAZ-` as Wazuh alerts.
+- `NORMAL` incidents are skipped.
+- A score of 61 or more goes through the automated response policy below.
+- The reply lists each incident as created, merged, skipped or rejected (with the reason). One bad incident never stops the rest.
+
+**A scored incident** (the backend's own format):
 
 ```json
 {
