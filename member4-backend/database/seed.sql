@@ -8,6 +8,5 @@ insert into public.detection_rules (key, name, attack_type, description, enabled
   ('NET_REPEATED_CONN', 'Suspicious repeated connections', 'SUSPICIOUS',  'More than N short-lived or failed connections to the same destination within the window.', true, 40, 120, '{"max_flow_duration_sec": 1}', 'setup')
 on conflict (key) do nothing;
 
--- First administrator: create the user in Supabase Dashboard -> Authentication -> Users,
--- then promote them (replace the email):
--- update public.users set role = 'ADMIN' where email = 'you@example.com';
+-- First administrator: npm run admin:create -- --email you@example.com --name "Your Name"
+-- (prints a link to choose the password). Add everyone else from the dashboard's Users and roles page.

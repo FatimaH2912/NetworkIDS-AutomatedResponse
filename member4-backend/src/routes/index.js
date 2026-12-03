@@ -120,6 +120,7 @@ export function buildRouter({ services, authProvider, config, store }) {
   // -------------------------------------------------------------- admin
   api.get('/users', auth, perm('users:manage'), wrap(async (req, res) => res.json(await services.listUsers(req.actor))));
   api.post('/users', auth, perm('users:manage'), wrap(async (req, res) => res.status(201).json(await services.createUser(req.actor, req.body))));
+  api.post('/users/:id/invite', auth, perm('users:manage'), wrap(async (req, res) => res.json(await services.resendInvite(req.actor, req.params.id))));
   api.patch('/users/:id/role', auth, perm('users:manage'), wrap(async (req, res) => res.json(await services.changeRole(req.actor, req.params.id, req.body))));
   api.get('/audit-logs', auth, perm('audit:view'), wrap(async (req, res) => res.json(await services.listAudit(req.actor, req.query))));
 

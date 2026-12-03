@@ -15,9 +15,13 @@ export function createDemoBackend({ sessionStore, ApiError }) {
     store,
     config: { responseMode: 'simulate' },
     auth: {
+      // Demo mode has no email or invite links: new people sign in with the demo password.
       async createUser({ name, email, password, role }) {
-        passwords.set(email, password);
-        return store.insert('users', { name, email, role, last_login_at: null });
+        passwords.set(email, password || DEMO_PASSWORD);
+        return { user: await store.insert('users', { name, email, role, last_login_at: null }) };
+      },
+      async inviteLink() {
+        return {};
       },
     },
   });
@@ -87,6 +91,7 @@ export function createDemoBackend({ sessionStore, ApiError }) {
     updateRule: run((a, id, body) => services.updateRule(a, Number(id), body)),
     users: run((a) => services.listUsers(a)),
     createUser: run((a, body) => services.createUser(a, body)),
+    resendInvite: run((a, id) => services.resendInvite(a, id)),
     setRole: run((a, id, role) => services.changeRole(a, id, { role })),
     audit: run((a, q) => services.listAudit(a, q)),
     wazuhOverview: run((a) => services.wazuhOverview(a)),
