@@ -74,6 +74,21 @@ function createSupabaseStore(url = process.env.SUPABASE_URL, key = process.env.S
     async addBlock(entry) {
       check(await db.from("blocklist").insert(entry), "addBlock");
     },
+    // Latest block entry for this IP gets a new status (requested -> active -> removed).
+    // Matches on src_ip + created_at, so it works without knowing the table's id column.
+    async updateBlockStatus(ip, status) {
+      const rows = check(
+        await db.from("blocklist").select("*").eq("src_ip", ip).order("created_at", { ascending: false }).limit(1),
+        "updateBlockStatus read"
+      );
+      if (!rows || rows.length === 0) return null;
+      const latest = rows[0];
+      check(
+        await db.from("blocklist").update({ status }).eq("src_ip", ip).eq("created_at", latest.created_at),
+        "updateBlockStatus"
+      );
+      return { ...latest, status };
+    },
     async listBlocklist() {
       return check(await db.from("blocklist").select("*").order("created_at", { ascending: false }), "listBlocklist");
     },

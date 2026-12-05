@@ -61,18 +61,18 @@ module.exports = {
 
   // ---- Response (Test 6) ----
   // An incident at or above this score asks for a temporary block.
-  blockThreshold: 75,
-  blockMinutes: 30, // blocks are temporary
+  blockThreshold: 81, // same as the backend's Critical cut-off
+  blockMinutes: 60, // same as the backend // blocks are temporary
   // The proposal says response actions are ONLY allowed on designated test
   // systems. A block is only requested if EVERY targeted machine is in this
   // list. Replace these with your team's real test VM addresses.
-  designatedTargets: ["10.0.0.11", "10.0.0.12", "10.0.0.13", "10.0.0.14"],
+  designatedTargets: ["192.168.56.20"], // victim-01 in the samples; ADD the other test VMs
   // Source IPs that must never be blocked (gateway, Wazuh manager, team PCs).
-  neverBlock: ["10.0.0.1"],
+  neverBlock: ["192.168.56.1"], // ASSUMED gateway/host; add the Wazuh manager and team PCs
 
   // Score bands, highest first: [minimum score, name].
   bands: [
-    [75, "Critical"],
+    [81, "Critical"], // matches the backend
     [50, "High"],
     [25, "Medium"],
     [0, "Low"],

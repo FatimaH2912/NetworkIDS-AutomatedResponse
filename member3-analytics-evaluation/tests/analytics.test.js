@@ -75,7 +75,8 @@ test("bands match the score ranges", () => {
   assert.strictEqual(bandFor(24), "Low");
   assert.strictEqual(bandFor(25), "Medium");
   assert.strictEqual(bandFor(50), "High");
-  assert.strictEqual(bandFor(75), "Critical");
+  assert.strictEqual(bandFor(80), "High");
+  assert.strictEqual(bandFor(81), "Critical");
   assert.strictEqual(bandFor(100), "Critical");
 });
 
