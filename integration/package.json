@@ -1,0 +1,15 @@
+{
+  "name": "ids-integration",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end glue: Member 1/2 alerts -> Member 3 analytics -> Member 4 backend -> Member 5 dashboard",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "pipeline": "node scripts/pipeline.js",
+    "follow": "node scripts/pipeline.js --follow",
+    "demo": "node scripts/runDemo.js",
+    "demo:dry": "node scripts/runDemo.js --dry-run",
+    "verify": "node scripts/verify.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

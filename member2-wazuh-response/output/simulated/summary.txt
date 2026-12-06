@@ -22,4 +22,4 @@ Blocklist record (blocklist.json):
   192.168.56.33    suspicious  suspicious_activity detected by Wazuh (WAZUH-100140)
   203.0.113.9      suspicious  port_scan detected by Wazuh (WAZUH-100110)
 
-Output folder: /tmp/claude-0/-home-claude/ee39140a-41f6-566f-a2c1-2aa03fd22b73/scratchpad/final/member2-wazuh-response/output/simulated
+Output folder: C:\Users\Fatim\Desktop\NetworkIDS&AutomatedResponse\member2-wazuh-response\output\simulated

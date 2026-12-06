@@ -1,0 +1,29 @@
+[
+  {
+    "agent_id": "001",
+    "srcip": "192.168.56.30",
+    "status": "EXECUTED",
+    "command": "firewall-drop",
+    "timeout_sec": 600,
+    "message": "Wazuh Active Response RSP-1796550523.1001 completed on victim-01",
+    "at": "2026-12-06T09:48:43Z"
+  },
+  {
+    "agent_id": "001",
+    "srcip": "192.168.56.31",
+    "status": "EXECUTED",
+    "command": "firewall-drop",
+    "timeout_sec": 600,
+    "message": "Wazuh Active Response RSP-1796550651.1004 completed on victim-01",
+    "at": "2026-12-06T09:50:51Z"
+  },
+  {
+    "agent_id": "001",
+    "srcip": "192.168.56.32",
+    "status": "EXECUTED",
+    "command": "firewall-drop",
+    "timeout_sec": 600,
+    "message": "Wazuh Active Response RSP-1796550882.1006 completed on victim-01",
+    "at": "2026-12-06T09:54:42Z"
+  }
+]

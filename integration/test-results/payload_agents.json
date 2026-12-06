@@ -1,0 +1,9 @@
+[
+  {
+    "agent_id": "001",
+    "name": "victim-01",
+    "status": "ACTIVE",
+    "ip": "192.168.56.20",
+    "last_keepalive": "2026-12-06T10:00:50Z"
+  }
+]
