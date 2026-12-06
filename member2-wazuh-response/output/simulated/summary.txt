@@ -1,0 +1,25 @@
+SIMULATION SUMMARY (dummy data - nothing here is a real detection)
+===================================================================
+Dummy log events generated : 458
+Wazuh alerts produced      : 11 (including block/unblock events)
+Shared-format alerts       : 6   by type: {"port_scan":2,"suspicious_activity":2,"brute_force":1,"high_volume":1}
+
+Scenario                         Source IP        Expected
+Normal traffic                   192.168.56.50    no alerts (false-positive check)
+Port scan                        192.168.56.30    rule 100110, then blocked
+Brute force (SSH)                192.168.56.31    rule 100120 (+100140), then blocked
+DoS-like flood                   192.168.56.32    rule 100130, then blocked (still blocked at end)
+Suspicious repeated connections  192.168.56.33    rule 100140 only: marked suspicious, NOT blocked
+Scan from outside the lab        203.0.113.9      rule 100110 detected, block REFUSED (safety rule)
+
+Normal-traffic check (test case 1): 0 alerts from 192.168.56.50 -> PASS, no false positives
+Safety check: block refused for 203.0.113.9 (outside the test networks)
+
+Blocklist record (blocklist.json):
+  192.168.56.30    unblocked   Wazuh active response
+  192.168.56.31    unblocked   Wazuh active response
+  192.168.56.32    blocked     Wazuh active response
+  192.168.56.33    suspicious  suspicious_activity detected by Wazuh (WAZUH-100140)
+  203.0.113.9      suspicious  port_scan detected by Wazuh (WAZUH-100110)
+
+Output folder: /tmp/claude-0/-home-claude/ee39140a-41f6-566f-a2c1-2aa03fd22b73/scratchpad/final/member2-wazuh-response/output/simulated

@@ -4,13 +4,13 @@
  * LANGUAGE: Node.js (uses Node's built-in test runner - nothing to install)
  *
  * WHAT IT DOES
- * Automatic checks (8 tests) proving Member 2's code behaves correctly WITHOUT needing any virtual machines.
+ * Automatic checks (9 tests) proving Member 2's code behaves correctly WITHOUT needing any virtual machines.
  * It uses tests/sample_wazuh_alerts.json, six made-up Wazuh alerts:
  *   [0] port scan   [1] brute force   [2] DoS-like   [3] "IP blocked" event   [4] "IP unblocked" event
  *   [5] an unrelated built-in Wazuh alert that must be ignored
  *
  * HOW TO RUN (from the member2-wazuh-response folder):   node --test        (or: npm test)
- * Expected result: "pass 8, fail 0".
+ * Expected result: "pass 9, fail 0".
  *
  * These tests never touch a real firewall or real Wazuh: the block script is given a fake firewall,
  * and blocklist records are written to a temporary folder.
@@ -103,4 +103,25 @@ test('active response script blocks, refuses and unblocks correctly', () => {
   assert.strictEqual(ar.handle(msg('add', '192.168.56.30', ['delete']), deps), 'unblocked'); // early unblock
   assert.strictEqual(ar.handle({}, deps), 'error');                                       // empty message
   assert.deepStrictEqual(calls, ['add 192.168.56.30', 'del 192.168.56.30']);              // only the 2 legitimate changes
+});
+
+// ---- simulation: the whole pipeline with dummy data, no VMs -------------------------------------------
+test('simulation detects every attack type, no false positives, and refuses outside IPs', () => {
+  const { spawnSync } = require('child_process');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ids-sim-'));
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'simulateAttacks.js'), '--out-dir', out], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+
+  const alerts = fs.readFileSync(path.join(out, 'wazuh_alerts.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const types = new Set(alerts.map((a) => a.raw_type));
+  ['port_scan', 'brute_force', 'high_volume', 'suspicious_activity'].forEach((t) => assert.ok(types.has(t), 'missing ' + t));
+  assert.strictEqual(alerts.filter((a) => a.source_ip === '192.168.56.50').length, 0);   // normal traffic: no alerts
+  assert.ok(alerts.every((a) => a.evidence.simulated === true));                          // all clearly marked as dummy data
+
+  const state = JSON.parse(fs.readFileSync(path.join(out, 'blocklist.json'), 'utf8'));
+  assert.strictEqual(state['192.168.56.32'].status, 'blocked');      // flood: still blocked at the end
+  assert.strictEqual(state['192.168.56.30'].status, 'unblocked');    // port scan: block already ran out
+  assert.strictEqual(state['192.168.56.33'].status, 'suspicious');   // suspicious only: never blocked
+  assert.strictEqual(state['203.0.113.9'].status, 'suspicious');     // outside address: detected, block refused
+  assert.ok(/REFUSED 203\.0\.113\.9/.test(fs.readFileSync(path.join(out, 'active-responses.log'), 'utf8')));
 });

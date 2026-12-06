@@ -1,0 +1,134 @@
+{
+  "192.168.56.30": {
+    "ip": "192.168.56.30",
+    "status": "unblocked",
+    "reason": "Wazuh active response",
+    "actor": "wazuh",
+    "created_at": "2026-12-05T21:41:22Z",
+    "updated_at": "2026-12-05T21:41:22Z",
+    "expires_at": null,
+    "agents": [
+      "001"
+    ],
+    "history": [
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "mark_suspicious",
+        "actor": "system",
+        "note": "port_scan detected by Wazuh (WAZUH-100110)"
+      },
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "block",
+        "actor": "wazuh",
+        "note": "Wazuh active response"
+      },
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "unblock",
+        "actor": "wazuh",
+        "note": "Wazuh active response timeout/unblock"
+      }
+    ]
+  },
+  "192.168.56.31": {
+    "ip": "192.168.56.31",
+    "status": "unblocked",
+    "reason": "Wazuh active response",
+    "actor": "wazuh",
+    "created_at": "2026-12-05T21:41:22Z",
+    "updated_at": "2026-12-05T21:41:22Z",
+    "expires_at": null,
+    "agents": [
+      "001"
+    ],
+    "history": [
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "mark_suspicious",
+        "actor": "system",
+        "note": "suspicious_activity detected by Wazuh (WAZUH-100140)"
+      },
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "mark_suspicious",
+        "actor": "system",
+        "note": "brute_force detected by Wazuh (WAZUH-100120)"
+      },
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "block",
+        "actor": "wazuh",
+        "note": "Wazuh active response"
+      },
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "unblock",
+        "actor": "wazuh",
+        "note": "Wazuh active response timeout/unblock"
+      }
+    ]
+  },
+  "192.168.56.32": {
+    "ip": "192.168.56.32",
+    "status": "blocked",
+    "reason": "Wazuh active response",
+    "actor": "wazuh",
+    "created_at": "2026-12-05T21:41:22Z",
+    "updated_at": "2026-12-05T21:41:22Z",
+    "expires_at": "2026-12-05T21:51:22Z",
+    "agents": [
+      "001"
+    ],
+    "history": [
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "mark_suspicious",
+        "actor": "system",
+        "note": "high_volume detected by Wazuh (WAZUH-100130)"
+      },
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "block",
+        "actor": "wazuh",
+        "note": "Wazuh active response"
+      }
+    ]
+  },
+  "192.168.56.33": {
+    "ip": "192.168.56.33",
+    "status": "suspicious",
+    "reason": "suspicious_activity detected by Wazuh (WAZUH-100140)",
+    "actor": "system",
+    "created_at": "2026-12-05T21:41:22Z",
+    "updated_at": "2026-12-05T21:41:22Z",
+    "expires_at": null,
+    "agents": [],
+    "history": [
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "mark_suspicious",
+        "actor": "system",
+        "note": "suspicious_activity detected by Wazuh (WAZUH-100140)"
+      }
+    ]
+  },
+  "203.0.113.9": {
+    "ip": "203.0.113.9",
+    "status": "suspicious",
+    "reason": "port_scan detected by Wazuh (WAZUH-100110)",
+    "actor": "system",
+    "created_at": "2026-12-05T21:41:22Z",
+    "updated_at": "2026-12-05T21:41:22Z",
+    "expires_at": null,
+    "agents": [],
+    "history": [
+      {
+        "timestamp": "2026-12-05T21:41:22Z",
+        "action": "mark_suspicious",
+        "actor": "system",
+        "note": "port_scan detected by Wazuh (WAZUH-100110)"
+      }
+    ]
+  }
+}

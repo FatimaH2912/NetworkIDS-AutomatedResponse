@@ -110,6 +110,7 @@ function convert(a) {
     dstuser: data.dstuser,
     mitre: (rule.mitre || {}).id,
     full_log: (a.full_log || '').slice(0, 500), // the original log line, trimmed
+    simulated: a.simulated ? true : undefined,  // set only by tests/simulateAttacks.js (dummy data), so it is never mistaken for real
   };
   // Drop empty values so the output stays tidy.
   Object.keys(evidence).forEach((k) => {

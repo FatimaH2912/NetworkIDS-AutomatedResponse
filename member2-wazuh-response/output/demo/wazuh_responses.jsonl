@@ -1,2 +1,0 @@
-{"response_id":"RSP-1732788931.4004","action":"block","source_ip":"192.168.56.30","agent_id":"001","agent_name":"victim-01","status":"completed","timestamp":"2026-11-28T10:15:31Z"}
-{"response_id":"RSP-1732789531.5005","action":"unblock","source_ip":"192.168.56.30","agent_id":"001","agent_name":"victim-01","status":"completed","timestamp":"2026-11-28T10:25:31Z"}

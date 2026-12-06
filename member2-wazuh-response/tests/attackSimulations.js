@@ -1,7 +1,6 @@
 'use strict';
 /**
  * FILE: tests/attackSimulations.js
- * LANGUAGE: Node.js
  *
  * WHAT IT DOES
  * Generates the CONTROLLED test attacks from the proposal's testing plan (test cases 2, 3 and 4), so you can
