@@ -7,17 +7,17 @@
 
 const defaultConfig = require("../config");
 const { validateAlert } = require("../mock-input/schema");
-const { fromWazuhAlert, fromNetworkAlert } = require("../mock-input/converters");
+const { convertOne: convertRaw } = require("../mock-input/converters");
 const { buildIncidents } = require("../correlation/correlator");
 
 const VALID_STATUSES = ["open", "investigating", "resolved", "false_positive"];
 
 // Converts ONE raw alert. Returns { alert } or { problems }.
+// format "auto" (default) works out for itself whether the alert is in the group
+// format (Members 1 and 2), raw Wazuh, or already in Member 3's own format.
 function convertOne(raw, format) {
   try {
-    let alert = raw;
-    if (format === "wazuh") alert = fromWazuhAlert(raw);
-    if (format === "network") alert = fromNetworkAlert(raw);
+    const alert = convertRaw(raw, format);
     const problems = validateAlert(alert);
     return problems.length ? { problems } : { alert };
   } catch (err) {
@@ -88,7 +88,7 @@ async function handleResponse(store, incident, cfg) {
 // Main entry point used by POST /alerts.
 async function ingestAlerts(store, rawList, options = {}) {
   const cfg = options.cfg || defaultConfig;
-  const format = options.format || "shared"; // "shared" | "wazuh" | "network"
+  const format = options.format || "auto"; // "auto" | "group" | "shared" | "wazuh" | "network"
   const list = Array.isArray(rawList) ? rawList : [rawList];
 
   const valid = [];
@@ -116,6 +116,33 @@ async function ingestAlerts(store, rawList, options = {}) {
   return { accepted: valid.length, rejected, incidents: touched };
 }
 
+// Member 2's Wazuh Active Response reports what it actually did, e.g.
+//   { response_id, action: "block" | "unblock", source_ip, status: "completed", timestamp }
+// This moves our blocklist entry from "requested" to "active" (or "removed") and
+// writes an audit entry, so Test 6 can show the whole chain.
+async function ingestResponses(store, rawList) {
+  const list = Array.isArray(rawList) ? rawList : [rawList];
+  const results = [];
+  for (const r of list) {
+    const ip = r && (r.source_ip || r.src_ip);
+    if (!ip || !["block", "unblock"].includes(r.action)) {
+      results.push({ response_id: r && r.response_id, ignored: "needs source_ip and action block|unblock" });
+      continue;
+    }
+    const done = r.status === "completed";
+    const status = !done ? "failed" : r.action === "block" ? "active" : "removed";
+    const updated = await store.updateBlockStatus(ip, status);
+    await store.addAudit({
+      action: done ? (r.action === "block" ? "BLOCK_ACTIVE" : "BLOCK_REMOVED") : "BLOCK_FAILED",
+      src_ip: ip,
+      incident_id: updated ? updated.incident_id : null,
+      detail: `Wazuh response ${r.response_id || ""} on ${r.agent_name || "agent"}: ${r.action} ${r.status}`,
+    });
+    results.push({ response_id: r.response_id, src_ip: ip, status, matched_block: Boolean(updated) });
+  }
+  return results;
+}
+
 // Used by GET /incidents/:id : the incident plus its evidence (raw alerts).
 async function getIncidentWithEvidence(store, id) {
   const incident = await store.getIncident(id);
@@ -124,4 +151,4 @@ async function getIncidentWithEvidence(store, id) {
   return { ...incident, evidence };
 }
 
-module.exports = { ingestAlerts, getIncidentWithEvidence, handleResponse, VALID_STATUSES };
+module.exports = { ingestAlerts, ingestResponses, getIncidentWithEvidence, handleResponse, VALID_STATUSES };

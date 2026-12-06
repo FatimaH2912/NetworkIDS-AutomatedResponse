@@ -7,7 +7,9 @@
 // routes into the team's main Express app.
 //
 // Routes:
-//   POST  /alerts?format=shared|wazuh|network   send one alert or a list of alerts
+//   POST  /alerts?format=auto|group|shared|wazuh|network   send one alert or a list (default auto:
+//                                               Members 1 and 2 group format is detected for you)
+//   POST  /responses                            Member 2's Wazuh block/unblock reports (updates the blocklist)
 //   GET   /alerts                               all stored alerts (used by eval/replayModes.js)
 //   GET   /incidents                            list incidents, highest risk first
 //   GET   /incidents/:id                        one incident + its evidence (raw alerts)
@@ -17,7 +19,7 @@
 
 const express = require("express");
 const { createMemoryStore } = require("./store.memory");
-const { ingestAlerts, getIncidentWithEvidence, VALID_STATUSES } = require("./handlers");
+const { ingestAlerts, ingestResponses, getIncidentWithEvidence, VALID_STATUSES } = require("./handlers");
 
 // Use Supabase when its settings are present, otherwise keep data in memory.
 const store = process.env.SUPABASE_URL
@@ -46,13 +48,19 @@ const route = (fn) => (req, res) =>
 app.get("/health", (req, res) => res.json({ ok: true, storage: process.env.SUPABASE_URL ? "supabase" : "memory" }));
 
 app.post("/alerts", route(async (req, res) => {
-  const format = req.query.format || "shared";
-  if (!["shared", "wazuh", "network"].includes(format)) {
-    return res.status(400).json({ error: "format must be shared, wazuh or network" });
+  const format = req.query.format || "auto";
+  if (!["auto", "group", "shared", "wazuh", "network"].includes(format)) {
+    return res.status(400).json({ error: "format must be auto, group, shared, wazuh or network" });
   }
   const result = await ingestAlerts(store, req.body, { format });
   // 200 if at least something was accepted, 400 if everything was rejected
   res.status(result.accepted > 0 ? 200 : 400).json(result);
+}));
+
+// Member 2's Active Response reports, e.g. {"action":"block","source_ip":"...","status":"completed"}
+app.post("/responses", route(async (req, res) => {
+  const results = await ingestResponses(store, req.body);
+  res.json({ processed: results.length, results });
 }));
 
 app.get("/alerts", route(async (req, res) => res.json(await store.listAlerts())));

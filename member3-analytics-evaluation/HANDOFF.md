@@ -78,18 +78,4 @@ Also useful: `GET /blocklist` and `GET /audit` for the response panel (Test 6).
 
 ---
 
-## For Member 1 (network side): please send me
-
-1. 10 real sample alerts and one small pcap.
-2. Which fields each alert has. The shared format is in `mock-input/schema.js`; if yours differs, I will update the aliases in `mock-input/converters.js`.
-3. How `detection_confidence` (0 to 1) is calculated.
-4. Whether you send one alert per attack or many repeated ones, and the timestamp time zone.
-5. A reference to evidence (pcap file or path) for each alert, if possible, for Test 5.
-
-## For Member 2 (Wazuh side): please send me
-
-1. 10 real `alerts.json` entries, and the same alerts after your conversion.
-2. Which Wazuh rule IDs map to which attack type, and how you set `failed_auths` and the `suspicious` hint.
-3. If your ingestion service already outputs the shared format, I will use it as is (`format=shared`). If not, tell me and I use `format=wazuh` (`mock-input/converters.js`).
-4. The Active Response script's status updates (requested to active to expired) so the blocklist stays accurate.
-5. The designated test system addresses.
+## 

@@ -41,7 +41,7 @@ function scoreIncident(summary, attackType, matched, cfg = defaultConfig) {
     type: cfg.typeSeverity[attackType] || 0,
     attempts: logSat(summary.attempts, cfg.caps.attempts),
     systems: linCap(summary.targets.length, cfg.totalSystems),
-    ports: linCap(summary.ports.length, cfg.caps.ports),
+    ports: linCap(summary.portCount ?? summary.ports.length, cfg.caps.ports),
     volume: logSat(summary.bytes, cfg.caps.bytes),
     frequency: linCap(summary.eventsPerMin, cfg.caps.eventsPerMin),
   };

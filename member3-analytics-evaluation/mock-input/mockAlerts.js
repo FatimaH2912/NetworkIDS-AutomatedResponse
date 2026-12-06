@@ -16,7 +16,7 @@ const range = (start, count) => Array.from({ length: count }, (_, i) => start + 
 // --- Building blocks: each returns a list of alerts ---
 
 // Port scan seen by the network sensor: many different ports, tiny traffic.
-function portScan(ip, { ports = 100, startSec = 0, target = "10.0.0.11", confidence = 0.85 } = {}) {
+function portScan(ip, { ports = 100, startSec = 0, target = "192.168.56.11", confidence = 0.85 } = {}) {
   return [
     createAlert({
       source: "network", src_ip: ip, timestamp: at(startSec),
@@ -29,7 +29,7 @@ function portScan(ip, { ports = 100, startSec = 0, target = "10.0.0.11", confide
 }
 
 // Brute force: Wazuh sees failed logins, network sees repeated connections to port 22.
-function bruteForce(ip, { attempts = 60, startSec = 0, target = "10.0.0.11", confidence = 0.9, wazuh = true, network = true } = {}) {
+function bruteForce(ip, { attempts = 60, startSec = 0, target = "192.168.56.11", confidence = 0.9, wazuh = true, network = true } = {}) {
   const alerts = [];
   if (wazuh) {
     alerts.push(createAlert({
@@ -53,7 +53,7 @@ function bruteForce(ip, { attempts = 60, startSec = 0, target = "10.0.0.11", con
 }
 
 // High-volume flood: the network sensor sees a huge packet rate.
-function flood(ip, { packetsPerSec = 5000, seconds = 30, startSec = 0, target = "10.0.0.11", targets = null, confidence = 0.9 } = {}) {
+function flood(ip, { packetsPerSec = 5000, seconds = 30, startSec = 0, target = "192.168.56.11", targets = null, confidence = 0.9 } = {}) {
   const packets = packetsPerSec * seconds;
   return [
     createAlert({
@@ -67,7 +67,7 @@ function flood(ip, { packetsPerSec = 5000, seconds = 30, startSec = 0, target = 
 }
 
 // Suspicious activity: Wazuh sees an invalid username (not enough for brute force).
-function suspicious(ip, { startSec = 0, target = "10.0.0.12", confidence = 0.6 } = {}) {
+function suspicious(ip, { startSec = 0, target = "192.168.56.12", confidence = 0.6 } = {}) {
   return [
     createAlert({
       source: "wazuh", src_ip: ip, timestamp: at(startSec),
@@ -80,7 +80,7 @@ function suspicious(ip, { startSec = 0, target = "10.0.0.12", confidence = 0.6 }
 }
 
 // Normal traffic: a few ports, modest traffic, one typo'd password.
-function normal(ip, { startSec = 0, target = "10.0.0.11" } = {}) {
+function normal(ip, { startSec = 0, target = "192.168.56.11" } = {}) {
   return [
     createAlert({
       source: "network", src_ip: ip, timestamp: at(startSec),
@@ -107,28 +107,28 @@ function buildScenarios() {
     scenarios.push({ name, testCase, ip, expected, alerts });
 
   // Test case 1: normal traffic (should NOT raise incidents)
-  add("Normal browsing A", 1, "10.0.0.101", "NORMAL", normal("10.0.0.101"));
-  add("Normal browsing B", 1, "10.0.0.102", "NORMAL", normal("10.0.0.102", { startSec: 120 }));
-  add("Normal browsing C", 1, "10.0.0.103", "NORMAL", normal("10.0.0.103", { startSec: 240 }));
+  add("Normal browsing A", 1, "192.168.56.101", "NORMAL", normal("192.168.56.101"));
+  add("Normal browsing B", 1, "192.168.56.102", "NORMAL", normal("192.168.56.102", { startSec: 120 }));
+  add("Normal browsing C", 1, "192.168.56.103", "NORMAL", normal("192.168.56.103", { startSec: 240 }));
 
   // Test case 2: port scans
-  add("Port scan fast (100 ports)", 2, "10.0.0.50", "PORT_SCAN", portScan("10.0.0.50", { ports: 100 }));
-  add("Port scan medium (25 ports)", 2, "10.0.0.51", "PORT_SCAN", portScan("10.0.0.51", { ports: 25 }));
-  add("Port scan slow (8 ports)", 2, "10.0.0.52", "PORT_SCAN", portScan("10.0.0.52", { ports: 8 }));
+  add("Port scan fast (100 ports)", 2, "192.168.56.50", "PORT_SCAN", portScan("192.168.56.50", { ports: 100 }));
+  add("Port scan medium (25 ports)", 2, "192.168.56.51", "PORT_SCAN", portScan("192.168.56.51", { ports: 25 }));
+  add("Port scan slow (8 ports)", 2, "192.168.56.52", "PORT_SCAN", portScan("192.168.56.52", { ports: 8 }));
 
   // Test case 3: brute force
-  add("Brute force large (200)", 3, "10.0.0.60", "BRUTE_FORCE", bruteForce("10.0.0.60", { attempts: 200 }));
-  add("Brute force small (8)", 3, "10.0.0.61", "BRUTE_FORCE", bruteForce("10.0.0.61", { attempts: 8 }));
+  add("Brute force large (200)", 3, "192.168.56.60", "BRUTE_FORCE", bruteForce("192.168.56.60", { attempts: 200 }));
+  add("Brute force small (8)", 3, "192.168.56.61", "BRUTE_FORCE", bruteForce("192.168.56.61", { attempts: 8 }));
 
   // Test case 4: high-volume
-  add("Flood heavy (5000 pps)", 4, "10.0.0.70", "HIGH_VOLUME", flood("10.0.0.70", { packetsPerSec: 5000 }));
-  add("Flood light (800 pps)", 4, "10.0.0.71", "HIGH_VOLUME", flood("10.0.0.71", { packetsPerSec: 800 }));
+  add("Flood heavy (5000 pps)", 4, "192.168.56.70", "HIGH_VOLUME", flood("192.168.56.70", { packetsPerSec: 5000 }));
+  add("Flood light (800 pps)", 4, "192.168.56.71", "HIGH_VOLUME", flood("192.168.56.71", { packetsPerSec: 800 }));
 
   // Extra: suspicious activity and a multi-stage attack (scan, then brute force)
-  add("Suspicious invalid user", 0, "10.0.0.80", "SUSPICIOUS", suspicious("10.0.0.80"));
+  add("Suspicious invalid user", 0, "192.168.56.80", "SUSPICIOUS", suspicious("192.168.56.80"));
   add(
-    "Scan then brute force (same IP)", 0, "10.0.0.90", "BRUTE_FORCE",
-    [...portScan("10.0.0.90", { ports: 50 }), ...bruteForce("10.0.0.90", { attempts: 120, startSec: 90 })]
+    "Scan then brute force (same IP)", 0, "192.168.56.90", "BRUTE_FORCE",
+    [...portScan("192.168.56.90", { ports: 50 }), ...bruteForce("192.168.56.90", { attempts: 120, startSec: 90 })]
   );
 
   return scenarios;
