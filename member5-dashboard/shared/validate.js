@@ -96,7 +96,11 @@ export function validateNewUser(body) {
   check(e, str(body?.name, 100), 'name', 'required, up to 100 chars');
   check(e, typeof body?.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email), 'email', 'valid email required');
   check(e, ROLES.includes(body?.role), 'role', `one of ${ROLES.join(', ')}`);
-  check(e, typeof body?.password === 'string' && body.password.length >= 10, 'password', 'at least 10 characters');
+  // No password: the person is invited and chooses their own from the link. A password is
+  // still accepted (at least 10 characters) for scripts and tests.
+  if (body?.password != null && body.password !== '') check(e, typeof body.password === 'string' && body.password.length >= 10, 'password', 'at least 10 characters');
   if (e.length) throw new ValidationError(e);
-  return { name: body.name.trim(), email: body.email.toLowerCase().trim(), role: body.role, password: body.password };
+  const out = { name: body.name.trim(), email: body.email.toLowerCase().trim(), role: body.role };
+  if (body.password) out.password = body.password;
+  return out;
 }

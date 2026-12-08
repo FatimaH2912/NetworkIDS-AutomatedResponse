@@ -15,10 +15,10 @@ export async function createApp(config, overrides = {}) {
       const { createSupabaseStore } = await import('./config/supabaseStore.js');
       const { createSupabaseAuth } = await import('./services/auth/supabaseAuth.js');
       store = store || createSupabaseStore(config.supabase);
-      authProvider = authProvider || createSupabaseAuth({ ...config.supabase, store });
+      authProvider = authProvider || createSupabaseAuth({ ...config.supabase, store, appUrl: config.appUrl, inviteByEmail: config.inviteByEmail });
     } else {
       store = store || createMemoryStore(buildSeed(new Date()));
-      authProvider = authProvider || await createMockAuth({ store, secret: config.jwtSecret });
+      authProvider = authProvider || await createMockAuth({ store, secret: config.jwtSecret, appUrl: config.appUrl });
     }
   }
   const services = createServices({ store, config: config.response, auth: authProvider });

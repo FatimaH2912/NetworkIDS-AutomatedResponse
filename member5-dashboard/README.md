@@ -25,6 +25,13 @@ Demo accounts: `admin@ids.lab`, `analyst@ids.lab`, `viewer@ids.lab`, all with
 password `LabDemo#2026` (set in `shared/seed.js`). They work in demo mode and against the backend
 in its mock mode. The sign-in page lists them in demo mode.
 
+## Real accounts
+
+In API mode with the backend in Supabase mode, people sign in with real accounts. An administrator
+adds each person on **Users and roles** (name, email, role), and the dashboard shows an invite link
+to send them. The link opens the password page (`/reset-password`), where they choose their own
+password. Setup steps are in `member4-backend/README.md` ("Real accounts").
+
 ## Data modes
 
 Set in `.env` (copy `.env.example`):

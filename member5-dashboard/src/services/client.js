@@ -87,6 +87,7 @@ function createHttpBackend() {
     updateRule: (id, body) => call('PATCH', `/rules/${id}`, body),
     users: () => call('GET', '/users'),
     createUser: (body) => call('POST', '/users', body),
+    resendInvite: (id) => call('POST', `/users/${id}/invite`),
     setRole: (id, role) => call('PATCH', `/users/${id}/role`, { role }),
     audit: (q) => call('GET', `/audit-logs${qs(q)}`),
     wazuhOverview: () => call('GET', '/wazuh/overview'),

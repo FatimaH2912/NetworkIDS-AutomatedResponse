@@ -701,9 +701,29 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
     const input = validateNewUser(body);
     if ((await store.list('users', { email: input.email })).length) throw new HttpError(409, 'A user with that email already exists.');
     if (!auth?.createUser) throw new HttpError(501, 'User creation is not available in this mode.');
-    const user = await auth.createUser(input);
-    await audit(actor, 'USER_CREATED', input.email, 'SUCCESS', { role: input.role });
-    return publicUser(user);
+    // Auth providers return the new user, plus an invite link (or invite_sent) when no password was given.
+    const created = await auth.createUser(input);
+    const user = created?.user ?? created;
+    const invited = !input.password;
+    await audit(actor, 'USER_CREATED', input.email, 'SUCCESS', { role: input.role, invited });
+    return { ...publicUser(user), ...inviteFields(created) };
+  }
+
+  const inviteFields = (r) => ({
+    ...(r?.invite_link ? { invite_link: r.invite_link } : {}),
+    ...(r?.invite_sent ? { invite_sent: true } : {}),
+  });
+
+  // A fresh link for someone who hasn't set a password yet (or lost the first link).
+  async function resendInvite(actor, id) {
+    assertCan(actor, 'users:manage');
+    const user = await store.get('users', id);
+    if (!user) throw new HttpError(404, 'User not found.');
+    if (String(user.id) === String(actor.id)) throw new HttpError(409, 'Use "Forgot password" on the sign-in page for your own account.');
+    if (!auth?.inviteLink) throw new HttpError(501, 'Invites are not available in this mode.');
+    const r = await auth.inviteLink(publicUser(user));
+    await audit(actor, 'USER_INVITE_SENT', user.email, 'SUCCESS', { emailed: Boolean(r?.invite_sent) });
+    return { user: publicUser(user), ...inviteFields(r) };
   }
 
   async function changeRole(actor, id, body) {
@@ -742,6 +762,6 @@ export function createServices({ store, config = {}, auth = null, now = () => ne
     overview, analytics, report,
     wazuhOverview, listWazuhAlerts,
     listRules, rulesForPipeline, updateRule,
-    listUsers, createUser, changeRole, listAudit,
+    listUsers, createUser, resendInvite, changeRole, listAudit,
   };
 }

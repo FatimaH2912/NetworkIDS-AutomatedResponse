@@ -712,3 +712,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .wz-log { margin-top: 2px; color: var(--c-dim); font-size: var(--t-xs); overflow-wrap: anywhere; }
 @media (min-width: 761px) { .wz-log { max-width: 60ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 @media (max-width: 760px) { .table-stack td > div { flex: 1 1 0; min-width: 0; } }
+
+/* ------------------------------------------------------------ invite link */
+.invite .form-row { flex-direction: row; flex-wrap: nowrap; align-items: stretch; }
+.invite .form-row input { flex: 1 1 0; width: auto; min-width: 0; height: auto; font-family: var(--f-mono); font-size: var(--t-xs); }
+.invite .form-row .btn { flex: none; }
+.invite p { margin: 0 0 var(--s-3); }
