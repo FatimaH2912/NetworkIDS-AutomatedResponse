@@ -70,7 +70,7 @@
     <if_matched_sid>100100</if_matched_sid>
     <same_source_ip />
     <same_field>dstport</same_field>
-    <field name="dstport">^22$|^23$|^3389$|^445$</field>
+    <dstport>22,23,3389,445</dstport>
     <description>IDS: Suspicious repeated connections to a sensitive service port</description>
     <group>ids_suspicious,</group>
   </rule>

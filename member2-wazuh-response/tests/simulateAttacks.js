@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 'use strict';
 /**
  * FILE: tests/simulateAttacks.js
@@ -115,7 +114,7 @@ function loadResponseSettings() {
 /** Reads the two regular expressions from decoders/ids_project_decoders.xml (addresses, ports). */
 function loadDecoderRegexes() {
   const xml = stripComments(fs.readFileSync(path.join(ROOT, 'decoders', 'ids_project_decoders.xml'), 'utf8'));
-  return Array.from(xml.matchAll(/<regex>([^<]+)<\/regex>/g)).map((m) => new RegExp(m[1]));
+  return Array.from(xml.matchAll(/<regex>([^<]+)<\/regex>/g)).map((m) => new RegExp(m[1].replace(/\\\.\*/g, '.*'))); // Wazuh's \.* means 'any characters'
 }
 
 const RULES = loadRules();
@@ -217,11 +216,10 @@ events.sort((a, b) => a.t - b.t);
 // ====================================================================================
 /** Turns a raw log line into fields. Firewall lines use the REAL regexes from the decoder XML file. */
 function decode(e) {
-  if (e.type === 'probe') {
-    const a = e.line.match(DECODERS[0]);   // SRC=(..) DST=(..)
-    const p = e.line.match(DECODERS[1]);   // PROTO=(..) SPT=(..) DPT=(..)
-    if (!a || !p) throw new Error('Decoder regex did not match: ' + e.line);
-    return { srcip: a[1], dstip: a[2], protocol: p[1], srcport: p[2], dstport: p[3] };
+    if (e.type === 'probe') {
+    const a = e.line.match(DECODERS[0]);   // SRC=(..) DST=(..) .. PROTO=(..) SPT=(..) DPT=(..)
+    if (!a) throw new Error('Decoder regex did not match: ' + e.line);
+    return { srcip: a[1], dstip: a[2], protocol: a[3], srcport: a[4], dstport: a[5] };
   }
   const m = e.line.match(/Failed password for (\S+) from (\S+) port/);
   if (!m) throw new Error('SSH line not understood: ' + e.line);

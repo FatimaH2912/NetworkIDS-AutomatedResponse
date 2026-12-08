@@ -19,16 +19,13 @@
   <prematch>IDSPROBE: </prematch>
 </decoder>
 
-<!-- CHILD decoder 1: pulls the source and destination IP addresses out of the line -->
-<decoder name="idsprobe-addresses">
+<!-- CHILD decoder: ONE decoder extracts everything.
+     IMPORTANT: Wazuh uses only the FIRST matching child decoder of a parent (siblings are alternatives, they do
+     not add up). Two separate child decoders therefore left protocol/srcport/dstport empty, which breaks the
+     port-scan rule (it compares dstport). So all five fields are captured by this single regex.
+     In Wazuh regex syntax "\.*" means "any characters" (it skips LEN=.. TOS=.. TTL=.. etc. between DST and PROTO). -->
+<decoder name="idsprobe-fields">
   <parent>idsprobe</parent>
-  <regex>SRC=(\S+) DST=(\S+) </regex>
-  <order>srcip,dstip</order>
-</decoder>
-
-<!-- CHILD decoder 2: pulls the protocol and the source/destination ports out of the line -->
-<decoder name="idsprobe-ports">
-  <parent>idsprobe</parent>
-  <regex>PROTO=(\w+) SPT=(\d+) DPT=(\d+)</regex>
-  <order>protocol,srcport,dstport</order>
+  <regex>SRC=(\S+) DST=(\S+) \.*PROTO=(\w+) SPT=(\d+) DPT=(\d+)</regex>
+  <order>srcip,dstip,protocol,srcport,dstport</order>
 </decoder>
