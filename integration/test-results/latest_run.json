@@ -1,0 +1,183 @@
+{
+  "started": "2026-12-08T15:45:51Z",
+  "mode": "simulated data (no VMs)",
+  "steps": [
+    {
+      "n": 1,
+      "title": "Member 2 simulated Wazuh alerts",
+      "ok": true,
+      "detail": "simulation finished"
+    },
+    {
+      "n": 2,
+      "title": "Dummy network alerts (Member 1 side)",
+      "ok": true,
+      "detail": "4 dummy network alerts written to integration\\demo\\demo_network_alerts.jsonl"
+    },
+    {
+      "n": 3,
+      "title": "Shared-contract check",
+      "ok": true,
+      "detail": "demo_network_alerts.jsonl: 4 alerts, 0 problems; wazuh_alerts.jsonl: 6 alerts, 0 problems"
+    },
+    {
+      "n": 4,
+      "title": "Servers reachable",
+      "ok": true,
+      "detail": "Member 3 up at http://localhost:3000, Member 4 up at http://localhost:4000/api"
+    },
+    {
+      "n": 5,
+      "title": "Alerts sent to Member 3",
+      "ok": true,
+      "detail": "10/10 accepted, 0 rejected, 5 Wazuh responses sent"
+    },
+    {
+      "n": 6,
+      "title": "Incidents sent to Member 4 (backend)",
+      "ok": true,
+      "detail": "192.168.56.32 DOS 82 -> INC-0075 [auto-response]; 192.168.56.31 BRUTE_FORCE 79 -> INC-0076 [auto-response]; 192.168.56.30 PORT_SCAN 64 -> INC-0077 [auto-response]; 192.168.56.40 BRUTE_FORCE 43 -> INC-0078 [auto-response]; 203.0.113.9 PORT_SCAN 29 -> INC-0079 [auto-response]; 192.168.56.33 SUSPICIOUS 19 -> INC-0080 [auto-response]"
+    }
+  ],
+  "bridge": {
+    "incidents": [
+      {
+        "src": "192.168.56.32",
+        "type": "DOS",
+        "score": 82,
+        "code": "INC-0075",
+        "created": true,
+        "auto_response": {
+          "action": "BLOCK_IP",
+          "blocklist_id": 13,
+          "status": "ACTIVE"
+        }
+      },
+      {
+        "src": "192.168.56.31",
+        "type": "BRUTE_FORCE",
+        "score": 79,
+        "code": "INC-0076",
+        "created": true,
+        "auto_response": {
+          "action": "MARK_SUSPICIOUS"
+        }
+      },
+      {
+        "src": "192.168.56.30",
+        "type": "PORT_SCAN",
+        "score": 64,
+        "code": "INC-0077",
+        "created": true,
+        "auto_response": {
+          "action": "MARK_SUSPICIOUS"
+        }
+      },
+      {
+        "src": "192.168.56.40",
+        "type": "BRUTE_FORCE",
+        "score": 43,
+        "code": "INC-0078",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "pipeline recommended no response"
+        }
+      },
+      {
+        "src": "203.0.113.9",
+        "type": "PORT_SCAN",
+        "score": 29,
+        "code": "INC-0079",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "pipeline recommended no response"
+        }
+      },
+      {
+        "src": "192.168.56.33",
+        "type": "SUSPICIOUS",
+        "score": 19,
+        "code": "INC-0080",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "pipeline recommended no response"
+        }
+      }
+    ],
+    "errors": [],
+    "agents": {
+      "created": 0,
+      "updated": 1
+    },
+    "active_responses": [
+      {
+        "srcip": "192.168.56.30",
+        "status": 201,
+        "matched": false
+      },
+      {
+        "srcip": "192.168.56.31",
+        "status": 201,
+        "matched": false
+      },
+      {
+        "srcip": "192.168.56.32",
+        "status": 200,
+        "matched": true
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "Backend returns incidents created from the pipeline",
+      "pass": true,
+      "detail": "5 incidents from 192.168.56.30-40"
+    },
+    {
+      "name": "Port scan, brute force and DoS incidents all present",
+      "pass": true,
+      "detail": "BRUTE_FORCE, SUSPICIOUS, DOS, PORT_SCAN"
+    },
+    {
+      "name": "At least one HYBRID incident (network + wazuh)",
+      "pass": true,
+      "detail": "192.168.56.40:network, 192.168.56.33:wazuh, 192.168.56.32:network+wazuh, 192.168.56.31:network+wazuh, 192.168.56.30:network+wazuh"
+    },
+    {
+      "name": "At least one network-only and one wazuh-only incident",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Blocklist contains a block for a pipeline incident",
+      "pass": true,
+      "detail": "13 blocklist rows"
+    },
+    {
+      "name": "Audit log recorded incident creation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Audit log recorded a successful block or a Wazuh active response",
+      "pass": true,
+      "detail": "USER_LOGIN, WAZUH_ACTIVE_RESPONSE, INCIDENT_CREATED, IP_MARKED_SUSPICIOUS, IP_BLOCKED, INCIDENT_STATUS_CHANGED, ACCESS_DENIED, USER_LOGIN_FAILED, RULE_MODIFIED"
+    },
+    {
+      "name": "Viewer role is refused when blocking an IP (HTTP 403)",
+      "pass": true,
+      "detail": "got HTTP 403"
+    },
+    {
+      "name": "Wazuh page has agent data from Member 2",
+      "pass": true,
+      "detail": "HTTP 200"
+    }
+  ],
+  "passed": 9,
+  "failed": 0,
+  "finished": "2026-12-08T15:45:55Z"
+}

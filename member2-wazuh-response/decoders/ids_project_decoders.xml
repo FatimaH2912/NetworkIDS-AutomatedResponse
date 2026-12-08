@@ -16,16 +16,15 @@
 
 <!-- PARENT decoder: recognises any log line containing the tag "IDSPROBE: " -->
 <decoder name="idsprobe">
-  <prematch>IDSPROBE: </prematch>
+    <prematch>IDSPROBE</prematch>
 </decoder>
-
 <!-- CHILD decoder: ONE decoder extracts everything.
      IMPORTANT: Wazuh uses only the FIRST matching child decoder of a parent (siblings are alternatives, they do
      not add up). Two separate child decoders therefore left protocol/srcport/dstport empty, which breaks the
      port-scan rule (it compares dstport). So all five fields are captured by this single regex.
      In Wazuh regex syntax "\.*" means "any characters" (it skips LEN=.. TOS=.. TTL=.. etc. between DST and PROTO). -->
 <decoder name="idsprobe-fields">
-  <parent>idsprobe</parent>
-  <regex>SRC=(\S+) DST=(\S+) \.*PROTO=(\w+) SPT=(\d+) DPT=(\d+)</regex>
-  <order>srcip,dstip,protocol,srcport,dstport</order>
+    <parent>idsprobe</parent>
+    <regex type="pcre2">SRC=(\S+)\s+DST=(\S+)\s+PROTO=(\w+)\s+SPT=(\d+)\s+DPT=(\d+)</regex>
+    <order>srcip,dstip,protocol,srcport,dstport</order>
 </decoder>

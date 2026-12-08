@@ -78,7 +78,7 @@ export function buildSeed(now = new Date()) {
   const HOUR = 3600000;
   const isoAt = (ms) => new Date(ms).toISOString();
 
-  const users = DEMO_USERS.map((u, i) => ({ ...u, created_at: isoAt(T - (40 - i) * 24 * HOUR), last_login_at: isoAt(T - int(1, 30) * HOUR) }));
+  const users = DEMO_USERS.map((u, i) => ({...u, created_at: isoAt(T - (40 - i) * 24 * HOUR), last_login_at: isoAt(T - int(1, 30) * HOUR)}));
   const incidents = []; const alerts = []; const evidence = []; const events = []; const responses = [];
   const blocklist = []; const watchlist = []; const audit = []; const network_events = [];
   const wazuh_active_responses = [];
