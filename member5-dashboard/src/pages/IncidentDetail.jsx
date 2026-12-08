@@ -5,7 +5,7 @@ import { useAsync } from '../lib/useAsync.js';
 import { useAuth } from '../lib/auth.jsx';
 import { notifyDataChanged } from '../lib/events.js';
 import { Severity, Status, Attack, Ip, RiskRuler, SourceTags, WazuhLevel, Loading, ErrorNote, Empty, TableWrap, Reveal } from '../components/ui.jsx';
-import { dateTime, timeAgo, bytes, METRIC_LABELS, metricValue } from '../lib/format.js';
+import { dateTime, timeAgo, bytes, metricLabel, metricValue, breakdownRows } from '../lib/format.js';
 import { STATUS_LABELS } from '@shared/constants.js';
 import { Icon } from '../components/icons.jsx';
 
@@ -64,13 +64,13 @@ export default function IncidentDetail() {
             <Reveal className="panel">
               <header className="panel-head"><h2>What triggered it</h2></header>
               <dl className="kv">
-                {Object.entries(inc.metrics || {}).map(([k, v]) => <div key={k}><dt>{METRIC_LABELS[k] || k}</dt><dd>{metricValue(k, v)}</dd></div>)}
+                {Object.entries(inc.metrics || {}).map(([k, v]) => <div key={k}><dt>{metricLabel(k)}</dt><dd>{metricValue(k, v)}</dd></div>)}
               </dl>
               {inc.score_breakdown && Object.keys(inc.score_breakdown).length > 0 && (
                 <>
                   <h3>How the risk score adds up</h3>
                   <dl className="kv">
-                    {Object.entries(inc.score_breakdown).map(([k, v]) => <div key={k}><dt>{k.replace(/_/g, ' ')}</dt><dd>{typeof v !== 'number' ? String(v) : /factor|multiplier/.test(k) ? `×${v}` : `${v < 0 ? '−' : '+'}${Math.abs(v)}`}</dd></div>)}
+                    {breakdownRows(inc.score_breakdown).map(([k, label, v]) => <div key={k}><dt>{label}</dt><dd>{v}</dd></div>)}
                   </dl>
                 </>
               )}
