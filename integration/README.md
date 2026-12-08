@@ -1,80 +1,91 @@
-# Integration: connecting Members 1 to 5
+# Integration: connecting Members 1–5
 
-Runs the full workflow **Monitor > Detect > Correlate > Classify > Prioritize > Respond > Record** end to end.
-Node.js 20+, no npm packages. This folder only *connects* the other folders; it changes nothing inside them.
+This folder holds the glue that joins the five parts into one working system, plus the demo script and the test-results
+template. Everything is **Node.js 18+ with no npm packages**, and every script is commented.
 
 ```
- Member 1  rules/runDetectors.js ──► network_alerts.jsonl ─┐
-                                                           ├─► Member 3 analytics (convert, dedupe, correlate,
- Member 2  ingestion/wazuhIngest.js ► wazuh_alerts.jsonl  ─┘    classify, risk score)      [real code, in memory]
-           └──────────────────────► wazuh_responses.jsonl ──┐                │
-                                                            │   scripts/lib/adapter.js  (format translation)
-                                                            ▼                ▼
-                                          Member 4 backend  POST /api/ingest/{incidents, wazuh/agents,
-                                          (auto response, audit)             wazuh/active-responses, traffic}
-                                                            │
-                                                            ▼
-                                          Member 5 dashboard (VITE_DATA_MODE=api)
+Member 1  network sensor  -> member1.../output/network_alerts.jsonl ─┐
+Member 2  Wazuh           -> member2.../output/wazuh_alerts.jsonl   ─┤ feedAnalytics.js
+                             member2.../output/wazuh_responses.jsonl ┘        │  POST :3000/alerts, /responses
+Member 3  analytics (:3000)  classify, correlate, score, request block        │
+                                         │ bridgeToBackend.js  (translates formats)
+Member 4  backend (:4000/api)  database, login + roles, auto-response, audit log
+                                         │ same API
+Member 5  dashboard (:5173)  VITE_DATA_MODE=api
 ```
 
-## Files
-| File | What it is |
+| File | Purpose |
 |---|---|
-| `scripts/pipeline.js` | **Main program.** Reads the alert files, runs Member 3's code, sends the result to the backend. `--follow` keeps watching. |
-| `scripts/lib/adapter.js` | The format translation (see table below). Pure functions, fully tested. |
-| `scripts/runDemo.js` | One command, no VMs: simulates Members 1 and 2, starts the backend, runs the pipeline, verifies. |
-| `scripts/verify.js` | Signs in like the dashboard and checks incidents, types, hybrid sources, false positives. Writes `test-results/verification.json`. |
-| `scripts/lib/synthTraffic.js` | Dummy packet tables for the demo (same layout as TShark's CSV). |
-| `scripts/lib/io.js`, `http.js` | Small helpers. |
-| `tests/adapter.test.js`, `tests/pipeline.test.js` | 16 tests. The pipeline test uses a fake backend, so no server is needed. |
-| `demo/sample_backend_incident.json` | Example of exactly what the backend receives (a hybrid brute force). |
-| `test-results/` | Output of the last demo run (payloads, `last_run.json`, `verification.json`). |
-| `.env.example` | Settings (backend address, ingest key, file locations). Copy to `.env`. |
+| `scripts/common.js` | Paths, addresses (`ANALYTICS_URL`, `BACKEND_URL`, `INGEST_KEY`), file and HTTP helpers |
+| `scripts/makeDemoData.js` | Dummy network alerts lined up with Member 2's simulated Wazuh alerts (hybrid, network-only, Wazuh-only cases) |
+| `scripts/checkContracts.js` | Checks Member 1 and 2 output against `shared/contracts/detection-alert.json` |
+| `scripts/feedAnalytics.js` | Sends alerts and Wazuh block reports to Member 3 |
+| `scripts/bridgeToBackend.js` | Converts Member 3 incidents to Member 4's format and posts them (also Wazuh agents and active responses) |
+| `scripts/verifyBackend.js` | Asks the backend whether the chain worked (test cases 2–7) |
+| `scripts/runEndToEnd.js` | Runs all of the above in order and saves `test-results/latest_run.md` |
+| `scripts/selfCheck.js` | Tests the chain with no installs, using stand-ins that run Member 3's and Member 4's real logic |
+| `demo/DEMO_SCRIPT.md` | What to type and say in the live demo |
+| `test-results/RESULTS_TEMPLATE.md` | Table for the report's testing chapter |
 
-## A. Check it works (no VMs)
+## Step by step
+
+**0. One-time setup** (needs internet; each member's folder has its own README)
 ```
-cd integration
-npm test                       # expected: pass 16, fail 0
-node scripts/runDemo.js        # expected: "18/18 checks passed" and "DEMO COMPLETE"
-node scripts/runDemo.js --dry-run     # same without a backend; payloads are written to test-results/
-node scripts/runDemo.js --block-at 50 # lowers the auto-block score so you can see the block chain fire (see "Findings")
-node scripts/runDemo.js --keep        # leave the backend running, then start the dashboard (command is printed)
+cd member3-analytics-evaluation && npm install
+cd ../member4-backend && npm install && copy .env.example .env      (macOS/Linux: cp)
+cd ../member5-dashboard && npm install
 ```
-The first demo run installs the backend packages (`npm install` in `member4-backend`).
-The demo data is **simulated** (alerts carry `"simulated": true`). Say so in the report; do not present it as a live detection.
 
-## B. Real run (on the test VMs)
-1. **Backend** (any machine): `cd member4-backend && cp .env.example .env`, set `INGEST_API_KEY` and `ALLOWED_RESPONSE_CIDRS=192.168.56.0/24`, then `npm start`.
-2. **Member 2** (Wazuh server): `sudo node ingestion/wazuhIngest.js --follow --input /var/ossec/logs/alerts/alerts.json`
-3. **Member 1**: `node rules/runDetectors.js --input pcaps/<file>.pcap --evidence` (writes `output/network_alerts.jsonl`; run again after each new capture).
-4. **Integration**: `cp .env.example .env`, set `API_URL` and `INGEST_API_KEY`, then `node scripts/pipeline.js --follow`.
-   Use `--csv member1-network-detection/output/csv/<file>.csv` once per capture to also fill the dashboard's traffic chart.
-5. **Dashboard**: `cd member5-dashboard && VITE_DATA_MODE=api npm run dev`.
-6. **Check**: `node scripts/verify.js` (needs a mock-mode backend or `VERIFY_EMAIL` / `VERIFY_PASSWORD` for a real account).
+**1. Quick check, no servers needed**
+```
+cd member2-wazuh-response && npm run simulate
+cd .. && node integration/scripts/selfCheck.js
+```
+It must end with `Self-check passed`. If not, a data format has drifted; read the FAIL line.
 
-Running `pipeline.js` again is safe: the backend merges an attack by `correlation_key` and ignores repeated alert ids.
+**2. Full run against the real servers (three terminals, from the repository root)**
 
-## What the adapter translates (differences found by reading the code)
-| Problem | Resolution |
-|---|---|
-| Member 3 calls floods `HIGH_VOLUME`; the backend uses `DOS` | mapped in `TYPE_MAP` |
-| Member 3 incidents lack `schema_version`, `correlation_key`, `detection_rule`, `recommended_response`, `evidence[]` | built from the incident and its alerts; key = `ip|type|start second`, stable per attack |
-| Member 3 alert fields `src_ip`, `dst_ips`, `dst_ports` vs backend `source_ip`, `destination_ip`, `destination_port` | renamed per alert; non-IP targets (e.g. an agent name) are dropped instead of failing the incident |
-| Member 1 numbers alerts `NET-0001...` from scratch on every run, but the backend treats `alert_id` as unique | content hash appended (`NET-0001-ab12cd34`), same alert always gets the same id |
-| Member 2 reports `status: "completed"`; backend wants `EXECUTED|FAILED|PENDING` | mapped; agents are registered first so responses link to a named agent |
-| `shared/contracts/incident.json` (`"Port Scan"`, `"Critical"`, `incident_id`) differs from what the backend accepts | the **backend format wins** here, because it is what is built and tested; update the contract file (needs group agreement) |
-| Member 3's own block request (`handlers.js`) would double up with the backend's automatic block | pipeline sets `blockThreshold: Infinity` for Member 3, so **the backend is the single place that decides to block** |
+Terminal 1: `cd member3-analytics-evaluation && npm start`  (port 3000)
+Terminal 2: `cd member4-backend && npm start`  (port 4000, mock mode, `INGEST_API_KEY` = `dev-ingest-key`)
+Terminal 3: `node integration/scripts/runEndToEnd.js --simulate --demo-data`
 
-## Findings you should discuss as a group (from the demo run, not guesses)
-1. **No incident reaches the block score of 81.** Hybrid incidents scored 36 (suspicious), 43 (brute force), 51 (port scan), 60 (flood); a Wazuh-only incident scored 14. This is the calibration issue already noted in `member3-analytics-evaluation/HANDOFF.md`. So the backend never blocks automatically with the current weights. The blocks in the demo come from Wazuh's own Active Response (Member 2). Decide: lower the threshold, or raise the weights in `member3-analytics-evaluation/config.js` after tuning on real captures. `--block-at 50` shows the rest of the chain working: the backend blocks the source, marks the incident Contained, and Member 2's "block completed" report then confirms that record (HTTP 200 instead of 201 for a matched block).
-2. **Two components can block the same IP.** Wazuh Active Response (rule level) and the backend's automatic response (score level). Agree who owns which case and put it in the report.
-3. **Unblock events are not forwarded.** The backend has no machine-to-machine unblock route; blocks expire there by their own timer (`DEFAULT_BLOCK_MINUTES`, 60) while Wazuh's last 10 minutes (`default_ttl_seconds`). Member 4 could add `POST /api/ingest/wazuh/active-responses` handling for an `UNBLOCKED` status.
-4. **Traffic totals are added, not replaced.** The backend sums into hourly buckets, so send each capture's `--csv` once.
-5. **Wazuh-only scores are low** because each Wazuh alert is one event with no packet counts. That is the expected benefit of the hybrid approach, but it is also the reason real three-way numbers must come from `member3-analytics-evaluation/evaluation/replayModes.js` on real runs.
-6. Member 3's `designatedTargets` in `config.js` is not used by the integration (the backend's `ALLOWED_RESPONSE_CIDRS` is the active safety rule). Keep both pointing at the lab.
+Or let it start the servers for you: `node integration/scripts/runEndToEnd.js --simulate --demo-data --start-servers --keep-running`
 
-## Troubleshooting
-- `Cannot reach the backend`: start it (`npm start` in `member4-backend`) or check `API_URL`; the default port is 4000.
-- `HTTP 401` on ingest: `INGEST_API_KEY` here must equal the one in `member4-backend/.env`.
-- `HTTP 400` with `errors`: the line shows the field the backend rejected; the full body is in `test-results/payload_incidents.json`.
-- `0 network alerts`: Member 1's file is empty or in another folder; pass `--network <file>`.
+**3. See it in the dashboard**
+```
+cd member5-dashboard
+set VITE_DATA_MODE=api          (macOS/Linux: export VITE_DATA_MODE=api, or edit .env)
+npm run dev
+```
+Open http://localhost:5173 and sign in as `analyst@ids.lab` / `LabDemo#2026`.
+
+**4. With real data instead of simulated** (VMs working): run Member 1 (`npm run detect`) and Member 2's ingestion, then
+`node integration/scripts/runEndToEnd.js --real`.
+
+## What you should see (simulated demo)
+
+| Source IP | Attack | Seen by | Expected outcome |
+|---|---|---|---|
+| 192.168.56.32 | DoS flood | network + Wazuh | score ≥ 81, block requested, backend auto-block, audit entry |
+| 192.168.56.31 | SSH brute force | network + Wazuh | High score, marked suspicious |
+| 192.168.56.30 | Port scan | network + Wazuh | Medium/High, no block |
+| 192.168.56.40 | Brute force | network only | Low-Medium, single-source |
+| 192.168.56.33 | Suspicious | Wazuh only | Low, single-source |
+| 203.0.113.9 | Port scan | Wazuh only | detected, **never blocked** (outside the lab network) |
+
+Exact scores depend on Member 3's weights (`config.js`); tuning them is Member 3's job.
+
+## Things the group must agree on (found while joining the parts)
+
+1. **Attack names.** Member 3 says `HIGH_VOLUME`, Member 4 says `DOS`. The bridge maps it. Pick one and say so in the report.
+2. **Incident format.** `shared/contracts/incident.json` does not match what Member 4's backend accepts (its "scored incident" format, schema 1.0). The bridge follows Member 4. Update the contract file or tell the team why it differs.
+3. **Status words.** Member 3 uses `open/investigating/...`, Member 4 uses `NEW/INVESTIGATING/CONTAINED/RESOLVED/FALSE_POSITIVE`. The bridge sends no status; the backend starts every incident at `NEW`.
+4. **Which machines may be blocked.** Member 3: `designatedTargets` / `neverBlock` in `config.js`. Member 4: `ALLOWED_RESPONSE_CIDRS` in `.env` (default `192.168.56.0/24`). Both must list your real test VM addresses.
+5. **Two places decide blocking.** Member 3 *requests* a block in its own blocklist; Member 4 auto-blocks in its database; Member 2's Wazuh Active Response does the real iptables block. In the report, describe which one is authoritative (recommended: Member 4 decides, Wazuh enforces).
+
+## Honest limits
+
+- `selfCheck.js` uses stand-ins for the servers. Only `runEndToEnd.js` proves the real Express servers work.
+- The dummy data is simulated. Label it a simulation in the report.
+- Member 3's evidence counts are read from alias names such as `connection_count`; Member 2's ingestion was adjusted to supply them.
+- The end-to-end run was written to match the code in the repository, but I could not start the real Express servers where it was written. Run step 2 yourselves and fix anything it reports.
