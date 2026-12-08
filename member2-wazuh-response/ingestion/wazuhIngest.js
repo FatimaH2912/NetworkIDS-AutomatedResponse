@@ -58,6 +58,34 @@ const GROUP_MAP = {
   ids_suspicious: 'suspicious_activity',
 };
 
+// ---- rule thresholds (used to fill in the attempt counts Member 3 needs) -------------------------
+// A Wazuh frequency alert does not say HOW MANY events triggered it, only that the rule's threshold was reached.
+// Member 3's scoring needs counts, so we read each rule's frequency/timeframe from the rules XML (single source of
+// truth) and report them as the minimum observed. If Wazuh supplies "previous_output" (the earlier matching
+// log lines), the real count is used when it is higher.
+function loadRuleStats() {
+  const stats = {};
+  try {
+    const xml = fs.readFileSync(path.join(__dirname, '..', 'rules', 'ids_project_rules.xml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const re = /<rule\s+([^>]*)>/g;
+    let m;
+    while ((m = re.exec(xml))) {
+      const attrs = {};
+      m[1].replace(/(\w+)="([^"]*)"/g, (_, k, v) => { attrs[k] = v; return ''; });
+      if (attrs.frequency) stats[attrs.id] = { count: Number(attrs.frequency), window: Number(attrs.timeframe) };
+    }
+  } catch (e) { /* rules file not found: counts are simply left out */ }
+  return stats;
+}
+const RULE_STATS = loadRuleStats();
+
+/** Number of events behind a frequency alert: the rule threshold, or more if previous_output shows more. */
+function eventCount(a, ruleId) {
+  const base = (RULE_STATS[ruleId] || {}).count || 0;
+  const prev = typeof a.previous_output === 'string' ? a.previous_output.split('\n').filter(Boolean).length + 1 : 0;
+  return Math.max(base, prev);
+}
+
 // ---- conversion helpers ---------------------------------------------------------------------------
 /** Wazuh time "2026-12-01T10:15:30.123+0000" -> project time "2026-12-01T10:15:30Z" (UTC, no milliseconds). */
 function toIsoUtc(ts) {
@@ -112,6 +140,16 @@ function convert(a) {
     full_log: (a.full_log || '').slice(0, 500), // the original log line, trimmed
     simulated: a.simulated ? true : undefined,  // set only by tests/simulateAttacks.js (dummy data), so it is never mistaken for real
   };
+  // Counts for Member 3's classifier/scoring (names match the aliases in member3 mock-input/converters.js).
+  const count = eventCount(a, String(rule.id));
+  if (count) {
+    evidence.connection_count = count;                       // events that triggered the rule
+    evidence.window_seconds = (RULE_STATS[String(rule.id)] || {}).window; // time window of the rule
+    if (rawType === 'port_scan') evidence.distinct_ports = count;       // port scan = that many different ports
+    if (rawType === 'brute_force') evidence.failed_attempts = count;    // brute force = that many failed logins
+    if (rawType === 'high_volume') evidence.packet_count = count;       // flood = at least that many packets
+    if (rawType === 'port_scan') delete evidence.dstport;               // the last port seen is not "the" target port
+  }
   // Drop empty values so the output stays tidy.
   Object.keys(evidence).forEach((k) => {
     const v = evidence[k];
