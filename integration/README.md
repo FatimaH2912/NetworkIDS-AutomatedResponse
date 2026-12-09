@@ -27,6 +27,34 @@ Member 5  dashboard (:5173)  VITE_DATA_MODE=api
 | `demo/DEMO_SCRIPT.md` | What to type and say in the live demo |
 | `test-results/RESULTS_TEMPLATE.md` | Table for the report's testing chapter |
 
+## Important: why a simulated attack may not appear in the dashboard
+
+`cd member2-wazuh-response && npm run simulate` only creates simulated alert/log files. It does **not** send those files to the backend by itself.
+
+For the API-connected dashboard (`member5-dashboard/.env` has `VITE_DATA_MODE=api`), run the complete integration pipeline from the repository root:
+
+```bash
+node integration/scripts/runEndToEnd.js --simulate --demo-data --start-servers --keep-running
+```
+
+Keep that terminal open. In a second terminal, start the dashboard:
+
+```bash
+cd member5-dashboard
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`, sign in as `analyst@ids.lab` / `LabDemo#2026`, then open **Incidents** or **Overview**. Those pages now refresh every five seconds, so incidents created by the pipeline should appear without manually reloading the browser.
+
+If you already started Member 3 and Member 4 in separate terminals, run the pipeline without `--start-servers`:
+
+```bash
+node integration/scripts/runEndToEnd.js --simulate --demo-data
+```
+
+The dashboard's top-bar **Simulate detection** control is intentionally available only in browser Demo mode. It is not the real multi-member integration simulator. In API mode, use the integration command above.
+
 ## Step by step
 
 **0. One-time setup** (needs internet; each member's folder has its own README)
