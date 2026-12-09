@@ -78,7 +78,18 @@ export function buildSeed(now = new Date()) {
   const HOUR = 3600000;
   const isoAt = (ms) => new Date(ms).toISOString();
 
-  const users = DEMO_USERS.map((u, i) => ({...u, created_at: isoAt(T - (40 - i) * 24 * HOUR), last_login_at: isoAt(T - int(1, 30) * HOUR)}));
+  const users = DEMO_USERS.map((u, i) => ({ ...u, created_at: isoAt(T - (40 - i) * 24 * HOUR), last_login_at: isoAt(T - int(1, 30) * HOUR) }));
+  // Clean live-Wazuh demo: preserve demo login accounts and rule definitions, but no fabricated history.
+  if (process.env.CLEAN_LIVE_DEMO === 'true') {
+    const nowIso = isoAt(T);
+    return {
+      users,
+      incidents: [], alerts: [], evidence: [], incident_events: [], responses: [],
+      blocklist: [], watchlist: [], audit_logs: [], network_events: [], traffic_stats: [],
+      detection_rules: RULES.map((x) => ({ ...x, updated_at: nowIso, updated_by: 'setup', created_at: nowIso })),
+      wazuh_agents: [], wazuh_active_responses: [],
+    };
+  }
   const incidents = []; const alerts = []; const evidence = []; const events = []; const responses = [];
   const blocklist = []; const watchlist = []; const audit = []; const network_events = [];
   const wazuh_active_responses = [];

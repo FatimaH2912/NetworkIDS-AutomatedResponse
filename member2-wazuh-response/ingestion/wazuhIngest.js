@@ -156,11 +156,13 @@ function convert(a) {
     if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) delete evidence[k];
   });
 
+  const logDestination = /\bDST=((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3})\b/.exec(a.full_log || '');
   return {
     alert_id: makeId(a),
     source: 'wazuh',                 // tells Member 3 this came from the host side, not the network side
     source_ip: data.srcip,           // the attacker
-    target: agent.ip || data.dstip || agent.name || 'unknown', // the victim VM
+    // Agent IP can be 127.0.0.1 on a local Windows agent; prefer the actual DST field.
+    target: data.dstip || (logDestination && logDestination[1]) || agent.ip || agent.name || 'unknown',
     rule_id: 'WAZUH-' + rule.id,
     raw_type: rawType,
     evidence,

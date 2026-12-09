@@ -114,7 +114,14 @@ function loadResponseSettings() {
 /** Reads the two regular expressions from decoders/ids_project_decoders.xml (addresses, ports). */
 function loadDecoderRegexes() {
   const xml = stripComments(fs.readFileSync(path.join(ROOT, 'decoders', 'ids_project_decoders.xml'), 'utf8'));
-  return Array.from(xml.matchAll(/<regex>([^<]+)<\/regex>/g)).map((m) => new RegExp(m[1].replace(/\\\.\*/g, '.*'))); // Wazuh's \.* means 'any characters'
+  // Wazuh permits attributes such as type="pcre2" on <regex>. Read the element
+  // regardless of attributes; the PCRE2 constructs used by this project are also
+  // supported by JavaScript RegExp, which keeps this simulator dependency-free.
+  const patterns = Array.from(xml.matchAll(/<regex\b[^>]*>([\s\S]*?)<\/regex>/g))
+    .map((m) => m[1].trim())
+    .filter(Boolean);
+  if (!patterns.length) throw new Error('No <regex> element found in ids_project_decoders.xml');
+  return patterns.map((pattern) => new RegExp(pattern.replace(/\\\.\*/g, '.*')));
 }
 
 const RULES = loadRules();

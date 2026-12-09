@@ -24,6 +24,14 @@ export default function Overview() {
   const open = useAsync(() => api.incidents({ open: 'true', limit: 60, sort: 'risk_score' }), []);
   useDataChanged(ov.reload);
   useDataChanged(open.reload);
+  // Keep the overview synchronized with incidents ingested by the external pipeline.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      ov.reload(true);
+      open.reload(true);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [ov.reload, open.reload]);
   // Remember which incidents were already on the board, so only new arrivals drop in.
   const seen = useRef(null);
   const items = useMemo(() => open.data?.items || [], [open.data]);

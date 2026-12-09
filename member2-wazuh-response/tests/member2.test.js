@@ -51,6 +51,13 @@ test('brute force and high volume alerts convert', () => {
   assert.strictEqual(ingest.convert(samples[2]).raw_type, 'high_volume');
 });
 
+test('decoded DST takes priority over a loopback agent address', () => {
+  const raw = { ...samples[0], agent: { ...samples[0].agent, ip: '127.0.0.1' } };
+  assert.strictEqual(ingest.convert(raw).target, '192.168.56.20');
+  const fallback = { ...raw, data: { ...raw.data, dstip: undefined }, full_log: 'IDSPROBE: SRC=198.51.100.23 DST=192.0.2.20 PROTO=TCP SPT=50000 DPT=443 SYN' };
+  assert.strictEqual(ingest.convert(fallback).target, '192.0.2.20');
+});
+
 test('unrelated Wazuh alerts are ignored', () => {
   assert.strictEqual(ingest.convert(samples[5]), null);
 });

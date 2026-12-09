@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../services/client.js';
 import { useAsync } from '../lib/useAsync.js';
@@ -24,6 +24,11 @@ export default function Wazuh() {
   const [tab, setTab] = useState('alerts');
   const res = useAsync(() => api.wazuhOverview(), []);
   useDataChanged(useCallback(res.reload, [res.reload]));
+  // Poll live Wazuh overview data while this page is open.
+  useEffect(() => {
+    const timer = window.setInterval(() => res.reload(true), 5000);
+    return () => window.clearInterval(timer);
+  }, [res.reload]);
   const d = res.data;
 
   return (
@@ -114,6 +119,11 @@ function AlertFeed({ agents }) {
   const [q, setQ] = useState({});
   const res = useAsync(() => api.wazuhAlerts({ limit: 20, ...q }), [JSON.stringify(q)]);
   useDataChanged(useCallback(res.reload, [res.reload]));
+  // Poll the alert feed so newly ingested Wazuh alerts appear without manual refresh.
+  useEffect(() => {
+    const timer = window.setInterval(() => res.reload(true), 5000);
+    return () => window.clearInterval(timer);
+  }, [res.reload]);
   const set = (k, v) => setQ((p) => { const n = { ...p }; if (v) n[k] = v; else delete n[k]; if (k !== 'page') delete n.page; return n; });
 
   return (

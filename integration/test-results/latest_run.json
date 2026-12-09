@@ -1,5 +1,5 @@
 {
-  "started": "2026-12-08T15:45:51Z",
+  "started": "2026-12-09T15:17:28Z",
   "mode": "simulated data (no VMs)",
   "steps": [
     {
@@ -36,7 +36,7 @@
       "n": 6,
       "title": "Incidents sent to Member 4 (backend)",
       "ok": true,
-      "detail": "192.168.56.32 DOS 82 -> INC-0075 [auto-response]; 192.168.56.31 BRUTE_FORCE 79 -> INC-0076 [auto-response]; 192.168.56.30 PORT_SCAN 64 -> INC-0077 [auto-response]; 192.168.56.40 BRUTE_FORCE 43 -> INC-0078 [auto-response]; 203.0.113.9 PORT_SCAN 29 -> INC-0079 [auto-response]; 192.168.56.33 SUSPICIOUS 19 -> INC-0080 [auto-response]"
+      "detail": "192.168.56.32 DOS 82 -> INC-0007 [auto-response]; 192.168.56.32 DOS 82 -> INC-0008 [auto-response]; 192.168.56.31 BRUTE_FORCE 79 -> INC-0009 [auto-response]; 192.168.56.31 BRUTE_FORCE 79 -> INC-0010 [auto-response]; 192.168.56.30 PORT_SCAN 64 -> INC-0011 [auto-response]; 192.168.56.30 PORT_SCAN 64 -> INC-0012 [auto-response]; 192.168.56.32 DOS 44 -> INC-0007 [auto-response]; 192.168.56.40 BRUTE_FORCE 43 -> INC-0013 [auto-response]; 192.168.56.40 BRUTE_FORCE 43 -> INC-0014 [auto-response]; 192.168.56.31 BRUTE_FORCE 30 -> INC-0009 [auto-response]; 203.0.113.9 PORT_SCAN 29 -> INC-0015 [auto-response]; 192.168.56.30 PORT_SCAN 29 -> INC-0011 [auto-response]; 203.0.113.9 PORT_SCAN 29 -> INC-0016 [auto-response]; 192.168.56.33 SUSPICIOUS 19 -> INC-0017 [auto-response]; 192.168.56.33 SUSPICIOUS 19 -> INC-0018 [auto-response]"
     }
   ],
   "bridge": {
@@ -45,65 +45,165 @@
         "src": "192.168.56.32",
         "type": "DOS",
         "score": 82,
-        "code": "INC-0075",
+        "code": "INC-0007",
         "created": true,
         "auto_response": {
-          "action": "BLOCK_IP",
-          "blocklist_id": 13,
-          "status": "ACTIVE"
+          "action": "NONE",
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.32",
+        "type": "DOS",
+        "score": 82,
+        "code": "INC-0008",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
         }
       },
       {
         "src": "192.168.56.31",
         "type": "BRUTE_FORCE",
         "score": 79,
-        "code": "INC-0076",
+        "code": "INC-0009",
         "created": true,
         "auto_response": {
-          "action": "MARK_SUSPICIOUS"
+          "action": "NONE",
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.31",
+        "type": "BRUTE_FORCE",
+        "score": 79,
+        "code": "INC-0010",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
         }
       },
       {
         "src": "192.168.56.30",
         "type": "PORT_SCAN",
         "score": 64,
-        "code": "INC-0077",
+        "code": "INC-0011",
         "created": true,
         "auto_response": {
-          "action": "MARK_SUSPICIOUS"
+          "action": "NONE",
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.30",
+        "type": "PORT_SCAN",
+        "score": 64,
+        "code": "INC-0012",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.32",
+        "type": "DOS",
+        "score": 44,
+        "code": "INC-0007",
+        "created": false,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
         }
       },
       {
         "src": "192.168.56.40",
         "type": "BRUTE_FORCE",
         "score": 43,
-        "code": "INC-0078",
+        "code": "INC-0013",
         "created": true,
         "auto_response": {
           "action": "NONE",
-          "reason": "pipeline recommended no response"
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.40",
+        "type": "BRUTE_FORCE",
+        "score": 43,
+        "code": "INC-0014",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.31",
+        "type": "BRUTE_FORCE",
+        "score": 30,
+        "code": "INC-0009",
+        "created": false,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
         }
       },
       {
         "src": "203.0.113.9",
         "type": "PORT_SCAN",
         "score": 29,
-        "code": "INC-0079",
+        "code": "INC-0015",
         "created": true,
         "auto_response": {
           "action": "NONE",
-          "reason": "pipeline recommended no response"
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.30",
+        "type": "PORT_SCAN",
+        "score": 29,
+        "code": "INC-0011",
+        "created": false,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "203.0.113.9",
+        "type": "PORT_SCAN",
+        "score": 29,
+        "code": "INC-0016",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
         }
       },
       {
         "src": "192.168.56.33",
         "type": "SUSPICIOUS",
         "score": 19,
-        "code": "INC-0080",
+        "code": "INC-0017",
         "created": true,
         "auto_response": {
           "action": "NONE",
-          "reason": "pipeline recommended no response"
+          "reason": "auto-response disabled"
+        }
+      },
+      {
+        "src": "192.168.56.33",
+        "type": "SUSPICIOUS",
+        "score": 19,
+        "code": "INC-0018",
+        "created": true,
+        "auto_response": {
+          "action": "NONE",
+          "reason": "auto-response disabled"
         }
       }
     ],
@@ -115,13 +215,13 @@
     "active_responses": [
       {
         "srcip": "192.168.56.30",
-        "status": 201,
-        "matched": false
+        "status": 200,
+        "matched": true
       },
       {
         "srcip": "192.168.56.31",
-        "status": 201,
-        "matched": false
+        "status": 200,
+        "matched": true
       },
       {
         "srcip": "192.168.56.32",
@@ -134,7 +234,7 @@
     {
       "name": "Backend returns incidents created from the pipeline",
       "pass": true,
-      "detail": "5 incidents from 192.168.56.30-40"
+      "detail": "15 incidents from 192.168.56.30-40"
     },
     {
       "name": "Port scan, brute force and DoS incidents all present",
@@ -144,7 +244,7 @@
     {
       "name": "At least one HYBRID incident (network + wazuh)",
       "pass": true,
-      "detail": "192.168.56.40:network, 192.168.56.33:wazuh, 192.168.56.32:network+wazuh, 192.168.56.31:network+wazuh, 192.168.56.30:network+wazuh"
+      "detail": "192.168.56.40:network, 192.168.56.33:wazuh, 192.168.56.32:network+wazuh, 192.168.56.31:network+wazuh, 192.168.56.30:network+wazuh, 192.168.56.40:network, 192.168.56.40:network, 192.168.56.33:wazuh, 192.168.56.33:wazuh, 192.168.56.32:network+wazuh, 192.168.56.32:network+wazuh, 192.168.56.31:network+wazuh, 192.168.56.31:network+wazuh, 192.168.56.30:network+wazuh, 192.168.56.30:network+wazuh"
     },
     {
       "name": "At least one network-only and one wazuh-only incident",
@@ -153,8 +253,8 @@
     },
     {
       "name": "Blocklist contains a block for a pipeline incident",
-      "pass": true,
-      "detail": "13 blocklist rows"
+      "pass": false,
+      "detail": "0 blocklist rows"
     },
     {
       "name": "Audit log recorded incident creation",
@@ -164,7 +264,7 @@
     {
       "name": "Audit log recorded a successful block or a Wazuh active response",
       "pass": true,
-      "detail": "USER_LOGIN, WAZUH_ACTIVE_RESPONSE, INCIDENT_CREATED, IP_MARKED_SUSPICIOUS, IP_BLOCKED, INCIDENT_STATUS_CHANGED, ACCESS_DENIED, USER_LOGIN_FAILED, RULE_MODIFIED"
+      "detail": "USER_LOGIN, WAZUH_ACTIVE_RESPONSE, INCIDENT_CREATED, ACCESS_DENIED"
     },
     {
       "name": "Viewer role is refused when blocking an IP (HTTP 403)",
@@ -177,7 +277,7 @@
       "detail": "HTTP 200"
     }
   ],
-  "passed": 9,
-  "failed": 0,
-  "finished": "2026-12-08T15:45:55Z"
+  "passed": 8,
+  "failed": 1,
+  "finished": "2026-12-09T15:17:29Z"
 }

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/client.js';
 import { useAsync } from '../lib/useAsync.js';
@@ -20,6 +20,11 @@ export default function Incidents() {
   const key = params.toString();
   const res = useAsync(() => api.incidents({ limit: 20, ...q }), [key]);
   useDataChanged(useCallback(res.reload, [res.reload]));
+  // Refresh incidents while this page is open so pipeline detections appear automatically.
+  useEffect(() => {
+    const timer = window.setInterval(() => res.reload(true), 5000);
+    return () => window.clearInterval(timer);
+  }, [res.reload]);
 
   const set = (k, v) => {
     const next = new URLSearchParams(params);

@@ -25,6 +25,6 @@
      In Wazuh regex syntax "\.*" means "any characters" (it skips LEN=.. TOS=.. TTL=.. etc. between DST and PROTO). -->
 <decoder name="idsprobe-fields">
     <parent>idsprobe</parent>
-    <regex type="pcre2">SRC=(\S+)\s+DST=(\S+)\s+PROTO=(\w+)\s+SPT=(\d+)\s+DPT=(\d+)</regex>
+    <regex type="pcre2">SRC=(\S+)\s+DST=(\S+).*?PROTO=(\w+)\s+SPT=(\d+)\s+DPT=(\d+)</regex>
     <order>srcip,dstip,protocol,srcport,dstport</order>
 </decoder>
