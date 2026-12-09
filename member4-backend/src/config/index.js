@@ -28,6 +28,9 @@ export const config = {
 
   // Mock-mode JWT secret. In supabase mode, Supabase issues and verifies tokens.
   jwtSecret: process.env.JWT_SECRET || 'dev-only-change-me',
+  // Supabase mode: true makes Supabase email each invite. Off by default, because Supabase's
+  // built-in email only reaches members of your Supabase team; the dashboard shows the link instead.
+  inviteByEmail: bool(process.env.INVITE_BY_EMAIL, false),
   // Shared secret for the detection pipeline (Members 1-3) and Member 2's Wazuh services.
   ingestApiKey: process.env.INGEST_API_KEY || (mode === 'mock' ? 'dev-ingest-key' : ''),
 

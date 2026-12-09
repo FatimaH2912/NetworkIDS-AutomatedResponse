@@ -1,0 +1,321 @@
+{
+  "accepted": 8,
+  "rejected": [],
+  "incidents": [
+    {
+      "incident": {
+        "incident_id": "INC-192.168.56.10-1796206530000",
+        "src_ip": "192.168.56.10",
+        "attack_type": "BRUTE_FORCE",
+        "also_matched": [
+          "PORT_SCAN"
+        ],
+        "risk_score": 57,
+        "risk_band": "High",
+        "sources": [
+          "network",
+          "wazuh"
+        ],
+        "correlated": true,
+        "first_seen": "2026-12-02T10:15:30.000Z",
+        "last_seen": "2026-12-02T10:20:09.000Z",
+        "alert_ids": [
+          "NET-0001",
+          "NET-0002",
+          "WAZ-corr-1"
+        ],
+        "summary": {
+          "src_ip": "192.168.56.10",
+          "sources": [
+            "network",
+            "wazuh"
+          ],
+          "first_seen": "2026-12-02T10:15:30.000Z",
+          "last_seen": "2026-12-02T10:20:09.000Z",
+          "durationSec": 339,
+          "ports": [
+            22
+          ],
+          "portCount": 120,
+          "targets": [
+            "192.168.56.20"
+          ],
+          "events": 144,
+          "failedAuths": 1,
+          "attempts": 144,
+          "bytes": 0,
+          "packets": 240,
+          "packetsPerSec": 0.7079646017699115,
+          "eventsPerMin": 25.48672566371681,
+          "confidence": 0.7,
+          "suspicious": false,
+          "rawTypes": [
+            "brute_force",
+            "port_scan"
+          ]
+        },
+        "factors": {
+          "type": 0.7,
+          "attempts": 0.7203517712512958,
+          "systems": 0.25,
+          "ports": 1,
+          "volume": 0,
+          "frequency": 0.21238938053097342
+        },
+        "bonus": 15,
+        "status": "open",
+        "created_at": "2026-12-03T18:24:55.447Z",
+        "updated_at": "2026-12-03T18:24:55.447Z"
+      },
+      "isNew": true,
+      "response": null
+    },
+    {
+      "incident": {
+        "incident_id": "INC-192.168.56.10-1796207412000",
+        "src_ip": "192.168.56.10",
+        "attack_type": "HIGH_VOLUME",
+        "also_matched": [],
+        "risk_score": 50,
+        "risk_band": "High",
+        "sources": [
+          "network"
+        ],
+        "correlated": false,
+        "first_seen": "2026-12-02T10:30:12.000Z",
+        "last_seen": "2026-12-02T10:30:12.000Z",
+        "alert_ids": [
+          "NET-0003"
+        ],
+        "summary": {
+          "src_ip": "192.168.56.10",
+          "sources": [
+            "network"
+          ],
+          "first_seen": "2026-12-02T10:30:12.000Z",
+          "last_seen": "2026-12-02T10:30:12.000Z",
+          "durationSec": 6,
+          "ports": [],
+          "portCount": 0,
+          "targets": [
+            "192.168.56.20"
+          ],
+          "events": 25200,
+          "failedAuths": 0,
+          "attempts": 25200,
+          "bytes": 0,
+          "packets": 25200,
+          "packetsPerSec": 4200,
+          "eventsPerMin": 252000,
+          "confidence": 0.7,
+          "suspicious": false,
+          "rawTypes": [
+            "high_volume"
+          ]
+        },
+        "factors": {
+          "type": 0.8,
+          "attempts": 1,
+          "systems": 0.25,
+          "ports": 0,
+          "volume": 0,
+          "frequency": 1
+        },
+        "bonus": 0,
+        "status": "open",
+        "created_at": "2026-12-03T18:24:55.447Z",
+        "updated_at": "2026-12-03T18:24:55.447Z"
+      },
+      "isNew": true,
+      "response": null
+    },
+    {
+      "incident": {
+        "incident_id": "INC-192.168.56.33-1796208108000",
+        "src_ip": "192.168.56.33",
+        "attack_type": "SUSPICIOUS",
+        "also_matched": [],
+        "risk_score": 28,
+        "risk_band": "Medium",
+        "sources": [
+          "network"
+        ],
+        "correlated": false,
+        "first_seen": "2026-12-02T10:41:48.000Z",
+        "last_seen": "2026-12-02T10:41:48.000Z",
+        "alert_ids": [
+          "NET-0004"
+        ],
+        "summary": {
+          "src_ip": "192.168.56.33",
+          "sources": [
+            "network"
+          ],
+          "first_seen": "2026-12-02T10:41:48.000Z",
+          "last_seen": "2026-12-02T10:41:48.000Z",
+          "durationSec": 60,
+          "ports": [
+            8080
+          ],
+          "portCount": 1,
+          "targets": [
+            "192.168.56.20"
+          ],
+          "events": 45,
+          "failedAuths": 0,
+          "attempts": 45,
+          "bytes": 0,
+          "packets": 0,
+          "packetsPerSec": 0,
+          "eventsPerMin": 45,
+          "confidence": 0.7,
+          "suspicious": true,
+          "rawTypes": [
+            "suspicious_activity"
+          ]
+        },
+        "factors": {
+          "type": 0.5,
+          "attempts": 0.5541724259706002,
+          "systems": 0.25,
+          "ports": 0.01,
+          "volume": 0,
+          "frequency": 0.375
+        },
+        "bonus": 0,
+        "status": "open",
+        "created_at": "2026-12-03T18:24:55.447Z",
+        "updated_at": "2026-12-03T18:24:55.447Z"
+      },
+      "isNew": true,
+      "response": null
+    },
+    {
+      "incident": {
+        "incident_id": "INC-192.168.56.30-1795860930000",
+        "src_ip": "192.168.56.30",
+        "attack_type": "BRUTE_FORCE",
+        "also_matched": [
+          "PORT_SCAN"
+        ],
+        "risk_score": 26,
+        "risk_band": "Medium",
+        "sources": [
+          "wazuh"
+        ],
+        "correlated": false,
+        "first_seen": "2026-11-28T10:15:30.000Z",
+        "last_seen": "2026-11-28T10:20:01.000Z",
+        "alert_ids": [
+          "WAZ-1732788930.1001",
+          "WAZ-1732789201.2002"
+        ],
+        "summary": {
+          "src_ip": "192.168.56.30",
+          "sources": [
+            "wazuh"
+          ],
+          "first_seen": "2026-11-28T10:15:30.000Z",
+          "last_seen": "2026-11-28T10:20:01.000Z",
+          "durationSec": 331,
+          "ports": [
+            22,
+            443
+          ],
+          "portCount": 2,
+          "targets": [
+            "192.168.56.20"
+          ],
+          "events": 2,
+          "failedAuths": 1,
+          "attempts": 2,
+          "bytes": 0,
+          "packets": 0,
+          "packetsPerSec": 0,
+          "eventsPerMin": 0.36253776435045315,
+          "confidence": 0.7,
+          "suspicious": false,
+          "rawTypes": [
+            "brute_force",
+            "port_scan"
+          ]
+        },
+        "factors": {
+          "type": 0.7,
+          "attempts": 0.15901740961444308,
+          "systems": 0.25,
+          "ports": 0.02,
+          "volume": 0,
+          "frequency": 0.0030211480362537764
+        },
+        "bonus": 5,
+        "status": "open",
+        "created_at": "2026-12-03T18:24:55.447Z",
+        "updated_at": "2026-12-03T18:24:55.447Z"
+      },
+      "isNew": true,
+      "response": null
+    },
+    {
+      "incident": {
+        "incident_id": "INC-192.168.56.31-1795861510000",
+        "src_ip": "192.168.56.31",
+        "attack_type": "HIGH_VOLUME",
+        "also_matched": [],
+        "risk_score": 22,
+        "risk_band": "Low",
+        "sources": [
+          "wazuh"
+        ],
+        "correlated": false,
+        "first_seen": "2026-11-28T10:25:10.000Z",
+        "last_seen": "2026-11-28T10:25:10.000Z",
+        "alert_ids": [
+          "WAZ-1732789510.3003"
+        ],
+        "summary": {
+          "src_ip": "192.168.56.31",
+          "sources": [
+            "wazuh"
+          ],
+          "first_seen": "2026-11-28T10:25:10.000Z",
+          "last_seen": "2026-11-28T10:25:10.000Z",
+          "durationSec": 60,
+          "ports": [
+            80
+          ],
+          "portCount": 1,
+          "targets": [
+            "192.168.56.20"
+          ],
+          "events": 1,
+          "failedAuths": 0,
+          "attempts": 1,
+          "bytes": 0,
+          "packets": 0,
+          "packetsPerSec": 0,
+          "eventsPerMin": 1,
+          "confidence": 0.7,
+          "suspicious": false,
+          "rawTypes": [
+            "high_volume"
+          ]
+        },
+        "factors": {
+          "type": 0.8,
+          "attempts": 0.10032881506161206,
+          "systems": 0.25,
+          "ports": 0.01,
+          "volume": 0,
+          "frequency": 0.008333333333333333
+        },
+        "bonus": 0,
+        "status": "open",
+        "created_at": "2026-12-03T18:24:55.447Z",
+        "updated_at": "2026-12-03T18:24:55.447Z"
+      },
+      "isNew": true,
+      "response": null
+    }
+  ]
+}

@@ -22,11 +22,19 @@ export function isRecoveryToken(token, nowSeconds = Math.floor(Date.now() / 1000
   }
 }
 
-export function createSupabaseAuth({ url, anonKey, serviceRoleKey, store }) {
+// appUrl: the dashboard's address; invite and reset links land on <appUrl>/reset-password.
+// inviteByEmail: Supabase emails the invite itself (needs working email, see the README). Otherwise
+// the link is returned to the administrator, who sends it on (WhatsApp, email, ...).
+export function createSupabaseAuth({ url, anonKey, serviceRoleKey, store, appUrl = 'http://localhost:5173', inviteByEmail = false }) {
   const opts = { auth: { persistSession: false, autoRefreshToken: false } };
   const anon = createClient(url, anonKey, opts);
   const admin = createClient(url, serviceRoleKey, opts);
 
+  const fail = (error) => {
+    const e = new Error(error.message);
+    e.status = 400;
+    throw e;
+  };
   const sessionOf = (s) => ({ access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at });
 
   return {
@@ -72,19 +80,43 @@ export function createSupabaseAuth({ url, anonKey, serviceRoleKey, store }) {
       await admin.auth.admin.signOut(token, 'global').catch(() => {}); // end every other session
       return store.get('users', data.user.id);
     },
+    // Without a password the person is invited: they open the link and choose their own.
+    // The profile row is written here, and only here (see migration 003): someone who signs up
+    // with Supabase directly has no profile, so login() and verify() give them no access.
     async createUser({ name, email, password, role }) {
-      const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
-      if (error) {
-        const e = new Error(error.message);
-        e.status = 400;
-        throw e;
+      const redirectTo = `${appUrl.replace(/\/+$/, '')}/reset-password`;
+      let authUser; let inviteLink = null; let inviteSent = false;
+      if (password) {
+        const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name } });
+        if (error) fail(error);
+        authUser = data.user;
+      } else if (inviteByEmail) {
+        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { name }, redirectTo });
+        if (error) fail(error);
+        authUser = data.user; inviteSent = true;
+      } else {
+        const { data, error } = await admin.auth.admin.generateLink({ type: 'invite', email, options: { data: { name }, redirectTo } });
+        if (error) fail(error);
+        authUser = data.user; inviteLink = data.properties?.action_link ?? null;
       }
-      // The on_auth_user_created trigger inserts a VIEWER profile; set the requested role.
       const { data: row, error: upErr } = await admin.from('users')
-        .upsert({ id: data.user.id, name, email, role }, { onConflict: 'id' })
+        .upsert({ id: authUser.id, name, email, role }, { onConflict: 'id' })
         .select().single();
       if (upErr) throw upErr;
-      return row;
+      return { user: row, ...(inviteLink ? { invite_link: inviteLink } : {}), ...(inviteSent ? { invite_sent: true } : {}) };
+    },
+    // A new link for someone who hasn't set a password yet: a recovery link lands on the same
+    // page and lets them choose one.
+    async inviteLink(user) {
+      const redirectTo = `${appUrl.replace(/\/+$/, '')}/reset-password`;
+      if (inviteByEmail) {
+        const { error } = await anon.auth.resetPasswordForEmail(user.email, { redirectTo });
+        if (error) fail(error);
+        return { invite_sent: true };
+      }
+      const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: user.email, options: { redirectTo } });
+      if (error) fail(error);
+      return { invite_link: data.properties?.action_link ?? null };
     },
   };
 }

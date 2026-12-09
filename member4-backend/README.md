@@ -18,7 +18,7 @@ Node.js 20 or newer.
 cd member4-backend
 npm install
 npm start          # API on http://localhost:4000/api, mock mode (in-memory demo data)
-npm test           # 45 tests
+npm test           # 59 tests
 ```
 
 With no Supabase keys it runs in **mock mode**: seeded demo data held in memory, reset on restart.
@@ -41,6 +41,13 @@ npm run demo:ingest -- hybrid      # or port_scan | brute_force | dos | suspicio
 
 `hybrid` is a brute force reported by both the network sensor and the target's Wazuh agent.
 
+Send Member 3's analytics output (incidents in Member 3's own format):
+
+```sh
+npm run demo:analytics                     # real Member 3 output on Members 1 and 2's sample alerts
+npm run demo:analytics -- incidents.json   # or a file Member 3's code wrote
+```
+
 ## Folders
 
 | Folder | What's in it |
@@ -49,10 +56,10 @@ npm run demo:ingest -- hybrid      # or port_scan | brute_force | dos | suspicio
 | `src/middleware/` | Sign-in tokens, the permission check (denials are audited), and the `X-Ingest-Key` check |
 | `src/services/` | Business logic: incident lifecycle, correlation, automated response, audit, statistics, Wazuh views (`services.js`); validation; roles and permissions (`rbac.js`); Wazuh ingest (`wazuhIngest.js`); sign-in for mock mode and Supabase (`auth/`) |
 | `src/config/` | Environment settings (`index.js`) and the Supabase data store (`supabaseStore.js`) |
-| `database/` | `migrations/001_schema.sql`, `migrations/002_wazuh.sql`, `seed.sql` |
+| `database/` | `migrations/` (001 schema, 002 Wazuh, 003 invite-only accounts) and `seed.sql`; `npm run db:setup` applies them |
 | `mock-data/` | Demo dataset standing in for Members 1–3 (`seed.js`) and the in-memory store |
-| `scripts/` | `demo:ingest` (sends a sample incident) and `seed:supabase` (loads the demo data into Supabase) |
-| `tests/` | API, permission, lifecycle, automated response, Wazuh and password-reset tests, plus two checks against the dashboard: every call it makes has a route here (`dashboard-contract.test.js`), and the shared logic matches its copy (`shared-sync.test.js`) |
+| `scripts/` | `db:setup`, `admin:create` and `supabase:check` (real accounts, see below), `demo:ingest` and `demo:analytics` (send sample incidents), `seed:supabase` (demo data into Supabase) |
+| `tests/` | API, permission, Member 3 analytics ingest (`analytics-ingest.test.js`, on Member 3's real output in `tests/fixtures/`), lifecycle, automated response, Wazuh and password-reset tests, plus two checks against the dashboard: every call it makes has a route here (`dashboard-contract.test.js`), and the shared logic matches its copy (`shared-sync.test.js`) |
 | `api/` + `vercel.json` | Runs the API as a Vercel Function |
 
 ### Shared with the dashboard
@@ -82,6 +89,7 @@ Incidents carry `sources`: `["network"]`, `["wazuh"]` or `["network", "wazuh"]`.
 
 | Route | From | Body |
 |---|---|---|
+| `POST /api/ingest/analytics-incidents` | Member 3 | **Member 3's incidents exactly as her code produces them**, so nothing needs converting. Send what `ingestAlerts()` returns, a list of incidents, or one incident (with `evidence` from `GET /incidents/:id` if you have it). Details below. |
 | `POST /api/ingest/incidents` | Member 3 | A scored incident (format below). Its `alerts` may come from `"network"` or `"wazuh"`. Returns 201 when the incident is new, or 200 when it was merged into an open incident with the same `correlation_key`. |
 | `POST /api/ingest/traffic` | Member 1 | `{ "buckets": [{ "bucket": "<ISO hour>", "packets", "bytes", "flows" }] }` |
 | `GET /api/ingest/rules` | Members 1–2 | Enabled detection rules with their thresholds |
@@ -89,7 +97,17 @@ Incidents carry `sources`: `["network"]`, `["wazuh"]` or `["network", "wazuh"]`.
 | `POST /api/ingest/wazuh/alerts` | Member 2 | `{ "alerts": [{ "alert_id", "detected_at", "rule_id", "rule_name", "wazuh_level": 0-15, "agent_id", "source_ip", "groups", "full_log" }] }`, for host alerts that are not part of an attack. Re-sending an `alert_id` is ignored. |
 | `POST /api/ingest/wazuh/active-responses` | Member 2 | `{ "agent_id", "srcip", "status": "EXECUTED"\|"FAILED"\|"PENDING", "command", "message", "timeout_sec" }`. This is the result of a block on a host. |
 
-**A scored incident** (Member 3):
+**Member 3's format** (`POST /api/ingest/analytics-incidents`): `src_ip`, `attack_type`, `risk_score`, `sources`,
+`first_seen`, `alert_ids`, `summary`, `factors`, and optionally `evidence`. The backend translates each one:
+
+- `HIGH_VOLUME` becomes `DOS`. Each `incident_id` becomes the correlation key, so re-sending an incident updates it instead of duplicating it.
+- With `evidence`, every alert keeps its rule, Wazuh level, agent and log line, plus the PCAP file name.
+- Without `evidence`, alert ids starting `NET-` count as network alerts and ids starting `WAZ-` as Wazuh alerts.
+- `NORMAL` incidents are skipped.
+- A score of 61 or more goes through the automated response policy below.
+- The reply lists each incident as created, merged, skipped or rejected (with the reason). One bad incident never stops the rest.
+
+**A scored incident** (the backend's own format):
 
 ```json
 {
@@ -134,23 +152,79 @@ Anything outside that range is refused and written to the audit log as DENIED.
 When a source is blocked, the backend records a Wazuh Active Response (`firewall-drop`) on the attacked host's agent.
 When Member 2's responder reports the outcome to `/api/ingest/wazuh/active-responses`, that record is updated with the real result.
 
-## Database (Supabase)
+## Real accounts (Supabase)
 
-1. **Run the SQL:** in the Supabase SQL Editor, run `database/migrations/001_schema.sql`, then
-   `database/migrations/002_wazuh.sql`, then `database/seed.sql`.
-2. **First admin:** in Authentication → Users, create the first user, then promote them:
-   `update public.users set role = 'ADMIN' where email = 'you@…';`
-3. **Configure the backend:** put `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in `.env`.
-   The service-role key is a secret and belongs in the backend only.
-4. **Demo data (optional):** `npm run seed:supabase`.
+Mock mode signs in with the demo accounts. Real people sign in through Supabase Auth, and only
+people an administrator has added can get in.
 
-The database protects itself as well:
+### Set up a Supabase project (once)
+
+1. **Create the project:** at supabase.com, create a project for the group and choose a strong
+   database password.
+2. **Fill in `.env`:** copy `.env.example` to `.env` and fill in:
+   - `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`, from Project Settings → API.
+   - `DATABASE_URL`, from Project Settings → Database → Connection string → **Session pooler**,
+     with your database password in it.
+   - Remove `DATA_MODE=mock`.
+
+   The service-role key and `DATABASE_URL` are secrets. `.env` is never committed.
+3. **Turn off public sign-ups:** in Supabase, go to Authentication → Sign In / Providers and turn
+   off **"Allow new users to sign up"**. Invites still work.
+4. **Allow the reset page:** in Authentication → URL Configuration, add
+   `http://localhost:5173/reset-password` under **Redirect URLs**, plus the deployed dashboard's
+   `/reset-password` later.
+5. **Run the setup commands:**
+
+```sh
+npm run db:setup                                              # creates the tables (safe to re-run)
+npm run admin:create -- --email you@example.com --name "Your Name"   # prints a link to set your password
+npm run supabase:check                                        # reports anything still missing
+npm start
+```
+
+Open the link `admin:create` printed, choose your password, and sign in on the dashboard. Then
+add everyone else from **Users and roles**.
+
+### Adding people
+
+On **Users and roles**, an administrator enters a name, email and role, then clicks **Add and invite**.
+
+- **The invite link:** the dashboard shows a one-time link to send to the person, for example on
+  WhatsApp. It opens a page where they choose their own password (at least 10 characters).
+- **Nobody else knows the password,** and nobody types one in for them.
+- **Expired or lost link:** **New invite link** makes a fresh one.
+- **Emailing invites instead:** set `INVITE_BY_EMAIL=true` to have Supabase email the invite.
+  Supabase's built-in email only reaches members of your Supabase team, and only a few emails
+  an hour. For anyone else, add an email provider under Authentication → SMTP Settings first.
+
+### What keeps strangers out
+
+- **No automatic accounts:** migration `003_invite_only.sql` removes the database trigger that
+  gave every new Supabase account a profile. The backend only writes a profile when an
+  administrator adds someone.
+- **Sign-ups without a profile get nothing:** an account created any other way has no profile,
+  so the backend refuses its sign-in, and row-level security gives it no role.
+- **Sign-ups switched off too:** the backend warns at startup if they're still on, and so does
+  `npm run supabase:check`.
+- **Role checks on every request:** roles are read from the database each time, so a role change
+  applies straight away. A Viewer never receives IP addresses or evidence.
+- **Lockouts:** after 5 failed sign-ins for one account (or 20 from one IP address) in 15
+  minutes, sign-in is locked.
+- **Resets:** password resets use one-time email links, and a reset signs the person out everywhere.
+
+### The database protects itself as well
 
 - Row-level security is on for every table, and only the backend's service-role key can write.
 - The audit log is append-only.
 - Severity must match the risk score.
 - An IP can be on the blocklist only once at a time.
 - Wazuh levels are limited to 0–15.
+
+### Optional
+
+- **Demo data:** `npm run seed:supabase` loads the demo incidents into the database.
+- **Verified database certificate:** `npm run db:setup` connects with TLS. Set `DATABASE_CA_CERT`
+  to the certificate from Project Settings → Database → SSL to also verify the server.
 
 ## Deploy (Vercel)
 

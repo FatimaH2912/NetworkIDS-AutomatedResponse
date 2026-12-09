@@ -13,6 +13,10 @@
     "dev": "node --watch src/server.js",
     "test": "node --test --test-reporter=spec tests/*.test.js",
     "demo:ingest": "node scripts/send-sample-incident.js",
+    "demo:analytics": "node scripts/send-analytics-incidents.js",
+    "db:setup": "node scripts/db-setup.js",
+    "admin:create": "node scripts/admin-create.js",
+    "supabase:check": "node scripts/supabase-check.js",
     "seed:supabase": "node scripts/seed-supabase.js"
   },
   "dependencies": {
@@ -22,7 +26,8 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.4",
     "helmet": "^8.3.0",
-    "jsonwebtoken": "^9.0.3"
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "supertest": "^7.3.2"
