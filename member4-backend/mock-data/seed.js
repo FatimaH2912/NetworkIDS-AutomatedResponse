@@ -80,7 +80,8 @@ export function buildSeed(now = new Date()) {
 
   const users = DEMO_USERS.map((u, i) => ({ ...u, created_at: isoAt(T - (40 - i) * 24 * HOUR), last_login_at: isoAt(T - int(1, 30) * HOUR) }));
   // Clean live-Wazuh demo: preserve demo login accounts and rule definitions, but no fabricated history.
-  if (process.env.CLEAN_LIVE_DEMO === 'true') {
+  // `process` only exists in Node: the dashboard's demo mode runs this same file in the browser.
+  if (typeof process !== 'undefined' && process.env?.CLEAN_LIVE_DEMO === 'true') {
     const nowIso = isoAt(T);
     return {
       users,
